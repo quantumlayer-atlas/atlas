@@ -26,9 +26,11 @@ type Server struct {
 	auditStore      audit.Store
 	bankAdapter     bank.Adapter
 	trueLayerOAuth  *truelayer.OAuthHandler
+	trueLayerClient *truelayer.Client
 	tokenStore      *truelayer.InMemoryTokenStore
 	logger          *slog.Logger
 	agentAPIKey     string // Demo API key
+	useTrueLayer    bool   // Use TrueLayer adapter vs mock
 }
 
 // ServerConfig contains configuration for the server.
@@ -38,6 +40,10 @@ type ServerConfig struct {
 	TrueLayerClientSecret string
 	TrueLayerRedirectURI  string
 	TrueLayerEnvironment  string
+	TrueLayerScopes       string
+	TrueLayerAuthURL      string
+	TrueLayerAPIURL       string
+	UseTrueLayer          bool // Use TrueLayer adapter instead of mock
 }
 
 // NewServer creates a new API server with all dependencies.
@@ -56,7 +62,6 @@ func NewServer(cfg ServerConfig, logger *slog.Logger) *Server {
 	policyEngine := policy.NewDefaultEngine(logger)
 	veilTransformer := veil.NewTransformer(logger)
 	orchestrator := workflow.NewOrchestrator(workflowStore, logger)
-	bankAdapter := bank.NewMockAdapter(logger)
 
 	// Initialize TrueLayer OAuth
 	tlConfig := truelayer.Config{
@@ -64,8 +69,24 @@ func NewServer(cfg ServerConfig, logger *slog.Logger) *Server {
 		ClientSecret: cfg.TrueLayerClientSecret,
 		RedirectURI:  cfg.TrueLayerRedirectURI,
 		Environment:  cfg.TrueLayerEnvironment,
+		Scopes:       cfg.TrueLayerScopes,
+		AuthURL:      cfg.TrueLayerAuthURL,
+		APIURL:       cfg.TrueLayerAPIURL,
 	}
 	trueLayerOAuth := truelayer.NewOAuthHandler(tlConfig, stateStore, tokenStore, logger)
+
+	// Initialize TrueLayer client
+	trueLayerClient := truelayer.NewClient(trueLayerOAuth, logger)
+
+	// Choose bank adapter based on configuration
+	var bankAdapter bank.Adapter
+	if cfg.UseTrueLayer && cfg.TrueLayerClientID != "" {
+		logger.Info("using TrueLayer bank adapter")
+		bankAdapter = bank.NewTrueLayerAdapter(trueLayerClient, logger)
+	} else {
+		logger.Info("using mock bank adapter")
+		bankAdapter = bank.NewMockAdapter(logger)
+	}
 
 	return &Server{
 		policyEngine:    policyEngine,
@@ -74,9 +95,11 @@ func NewServer(cfg ServerConfig, logger *slog.Logger) *Server {
 		auditStore:      auditStore,
 		bankAdapter:     bankAdapter,
 		trueLayerOAuth:  trueLayerOAuth,
+		trueLayerClient: trueLayerClient,
 		tokenStore:      tokenStore,
 		logger:          logger,
 		agentAPIKey:     cfg.AgentAPIKey,
+		useTrueLayer:    cfg.UseTrueLayer,
 	}
 }
 

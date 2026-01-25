@@ -205,15 +205,38 @@ curl "http://localhost:8080/v1/audit/export?format=json" -o audit.json
 curl "http://localhost:8080/v1/audit/export?format=csv" -o audit.csv
 ```
 
-### 7. TrueLayer Connection (Stub)
+### 7. TrueLayer Bank Connection
+
+ATLAS integrates with TrueLayer for Open Banking data access. The integration supports:
+- OAuth 2.0 with PKCE for secure authorization
+- Token management with automatic refresh
+- Real-time balance and transaction retrieval
 
 ```bash
-# Start OAuth flow (redirects to TrueLayer)
+# Start OAuth flow (redirects to TrueLayer Connect)
+# Opens TrueLayer's UI where customer can select their bank
 curl "http://localhost:8080/v1/truelayer/auth/start?customer_ref=cust_demo_001"
 
-# Check connection status
+# After callback, check connection status
 curl "http://localhost:8080/v1/truelayer/status?customer_ref=cust_demo_001"
 ```
+
+**Expected Status Response (Connected):**
+```json
+{
+  "customer_ref": "cust_demo_001",
+  "status": "CONNECTED",
+  "connected_at": "2025-02-15T10:30:00Z",
+  "expires_at": "2025-02-15T11:30:00Z",
+  "scopes": ["accounts", "balance", "transactions"],
+  "provider": "truelayer"
+}
+```
+
+**Note:** By default, ATLAS uses a mock bank adapter for demo purposes. To use real TrueLayer data:
+1. Register for TrueLayer Sandbox at https://console.truelayer.com
+2. Configure credentials in `.env`
+3. Set `USE_TRUELAYER=true`
 
 ---
 
@@ -257,12 +280,13 @@ curl "http://localhost:8080/v1/truelayer/status?customer_ref=cust_demo_001"
 │       │   ├── export.go
 │       │   └── store_test.go
 │       ├── bank/                # Banking adapter
-│       │   ├── adapter.go
-│       │   └── mock.go
-│       ├── truelayer/           # TrueLayer OAuth (stubs)
-│       │   ├── oauth.go
-│       │   ├── store.go
-│       │   └── client.go
+│       │   ├── adapter.go       # Adapter interface
+│       │   ├── mock.go          # Mock adapter for demos
+│       │   └── truelayer.go     # TrueLayer adapter
+│       ├── truelayer/           # TrueLayer Open Banking integration
+│       │   ├── oauth.go         # OAuth 2.0 + PKCE flow
+│       │   ├── store.go         # State and token storage
+│       │   └── client.go        # TrueLayer Data API client
 │       └── util/                # Utilities
 │           ├── ids.go
 │           ├── time.go
@@ -353,6 +377,8 @@ go test -v ./...
 go test -v ./internal/atlas/policy/...
 go test -v ./internal/atlas/veil/...
 go test -v ./internal/atlas/audit/...
+go test -v ./internal/atlas/truelayer/...
+go test -v ./internal/atlas/bank/...
 ```
 
 ---
@@ -371,10 +397,12 @@ cp .env.example .env
 | `ATLAS_ENV` | development | Environment |
 | `DEMO_AGENT_API_KEY` | demo_key_12345 | API key for agents |
 | `ATLAS_SWAGGER_ENABLED` | false | Enable Swagger UI at /swagger (dev only) |
-| `TRUELAYER_CLIENT_ID` | - | TrueLayer client ID |
-| `TRUELAYER_CLIENT_SECRET` | - | TrueLayer secret |
-| `TRUELAYER_REDIRECT_URI` | http://localhost:8080/v1/truelayer/auth/callback | OAuth redirect |
-| `TRUELAYER_ENV` | sandbox | sandbox or production |
+| `TRUELAYER_CLIENT_ID` | - | TrueLayer client ID (from console.truelayer.com) |
+| `TRUELAYER_CLIENT_SECRET` | - | TrueLayer client secret |
+| `TRUELAYER_REDIRECT_URI` | http://localhost:8080/v1/truelayer/auth/callback | OAuth callback URL |
+| `TRUELAYER_ENV` | sandbox | `sandbox` or `production` |
+| `TRUELAYER_SCOPES` | accounts balance transactions | OAuth scopes to request |
+| `USE_TRUELAYER` | false | Use TrueLayer for bank data (vs mock adapter) |
 
 ---
 

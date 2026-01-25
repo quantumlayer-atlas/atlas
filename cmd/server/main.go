@@ -44,6 +44,7 @@ func main() {
 	logger.Info("starting server",
 		"port", cfg.Port,
 		"env", cfg.Environment,
+		"use_truelayer", cfg.UseTrueLayer,
 	)
 
 	// Create server
@@ -53,6 +54,10 @@ func main() {
 		TrueLayerClientSecret: cfg.TrueLayerClientSecret,
 		TrueLayerRedirectURI:  cfg.TrueLayerRedirectURI,
 		TrueLayerEnvironment:  cfg.TrueLayerEnvironment,
+		TrueLayerScopes:       cfg.TrueLayerScopes,
+		TrueLayerAuthURL:      cfg.TrueLayerAuthURL,
+		TrueLayerAPIURL:       cfg.TrueLayerAPIURL,
+		UseTrueLayer:          cfg.UseTrueLayer,
 	}, logger)
 
 	// Create router
@@ -108,18 +113,30 @@ type Config struct {
 	TrueLayerClientSecret string
 	TrueLayerRedirectURI  string
 	TrueLayerEnvironment  string
+	TrueLayerScopes       string
+	TrueLayerAuthURL      string
+	TrueLayerAPIURL       string
+	UseTrueLayer          bool
 }
 
 // loadConfig loads configuration from environment variables.
 func loadConfig() Config {
+	// Determine if TrueLayer should be used (when client ID is configured)
+	tlClientID := getEnv("TRUELAYER_CLIENT_ID", "")
+	useTrueLayer := tlClientID != "" && getEnv("USE_TRUELAYER", "false") == "true"
+
 	return Config{
 		Port:                  getEnv("ATLAS_PORT", defaultPort),
 		Environment:           getEnv("ATLAS_ENV", "development"),
 		AgentAPIKey:           getEnv("DEMO_AGENT_API_KEY", "demo_key_12345"),
-		TrueLayerClientID:     getEnv("TRUELAYER_CLIENT_ID", ""),
+		TrueLayerClientID:     tlClientID,
 		TrueLayerClientSecret: getEnv("TRUELAYER_CLIENT_SECRET", ""),
 		TrueLayerRedirectURI:  getEnv("TRUELAYER_REDIRECT_URI", "http://localhost:8080/v1/truelayer/auth/callback"),
 		TrueLayerEnvironment:  getEnv("TRUELAYER_ENV", "sandbox"),
+		TrueLayerScopes:       getEnv("TRUELAYER_SCOPES", "accounts balance transactions"),
+		TrueLayerAuthURL:      getEnv("TRUELAYER_AUTH_URL", ""),
+		TrueLayerAPIURL:       getEnv("TRUELAYER_API_URL", ""),
+		UseTrueLayer:          useTrueLayer,
 	}
 }
 

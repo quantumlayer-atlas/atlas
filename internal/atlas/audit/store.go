@@ -31,8 +31,14 @@ const (
 	EventActionFailed           EventType = "ACTION_FAILED"
 	EventResponseSent           EventType = "RESPONSE_SENT"
 	EventRequestExpired         EventType = "REQUEST_EXPIRED"
+
+	// TrueLayer integration events
+	EventTrueLayerAuthStarted   EventType = "TRUELAYER_AUTH_STARTED"
+	EventTrueLayerAuthCompleted EventType = "TRUELAYER_AUTH_COMPLETED"
+	EventTrueLayerAuthFailed    EventType = "TRUELAYER_AUTH_FAILED"
 	EventTrueLayerConnected     EventType = "TRUELAYER_CONNECTED"
-	EventTokenRefreshed         EventType = "TOKEN_REFRESHED"
+	EventTokenRefreshed         EventType = "TRUELAYER_TOKEN_REFRESHED"
+	EventTrueLayerDataFetched   EventType = "TRUELAYER_DATA_FETCHED"
 )
 
 // Event is an immutable audit record.
