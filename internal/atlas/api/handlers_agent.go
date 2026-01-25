@@ -52,8 +52,8 @@ func (s *Server) handleAgentRequest(w http.ResponseWriter, r *http.Request) {
 
 	correlationID := wf.CorrelationID
 
-	// Log request received
-	s.auditStore.Append(&audit.Event{
+	// Log request received (audit errors are non-fatal)
+	_ = s.auditStore.Append(&audit.Event{
 		CorrelationID: correlationID,
 		Type:          audit.EventRequestReceived,
 		AgentID:       req.AgentID,
@@ -67,8 +67,8 @@ func (s *Server) handleAgentRequest(w http.ResponseWriter, r *http.Request) {
 	// Parse input type (normalize to known type)
 	inputType := domain.ParseInputType(string(req.Input.Type))
 
-	// Log classification
-	s.auditStore.Append(&audit.Event{
+	// Log classification (audit errors are non-fatal)
+	_ = s.auditStore.Append(&audit.Event{
 		CorrelationID: correlationID,
 		Type:          audit.EventIntentClassified,
 		AgentID:       req.AgentID,
@@ -88,8 +88,8 @@ func (s *Server) handleAgentRequest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Log decision
-	s.auditStore.Append(&audit.Event{
+	// Log decision (audit errors are non-fatal)
+	_ = s.auditStore.Append(&audit.Event{
 		CorrelationID: correlationID,
 		Type:          audit.EventDecisionMade,
 		AgentID:       req.AgentID,
@@ -104,8 +104,8 @@ func (s *Server) handleAgentRequest(w http.ResponseWriter, r *http.Request) {
 	// Process based on decision
 	response := s.processDecision(ctx, correlationID, &req, decision)
 
-	// Log response
-	s.auditStore.Append(&audit.Event{
+	// Log response (audit errors are non-fatal)
+	_ = s.auditStore.Append(&audit.Event{
 		CorrelationID: correlationID,
 		Type:          audit.EventResponseSent,
 		AgentID:       req.AgentID,
@@ -156,7 +156,7 @@ func (s *Server) processDecision(ctx context.Context, correlationID string, req 
 			Code:    "DENIED",
 			Message: decision.Reason,
 		}
-		s.orchestrator.TransitionTo(correlationID, domain.StateRejected)
+		_ = s.orchestrator.TransitionTo(correlationID, domain.StateRejected)
 		return response
 
 	default:
@@ -171,7 +171,7 @@ func (s *Server) processDecision(ctx context.Context, correlationID string, req 
 
 // executeAllow executes a LOW risk action immediately.
 func (s *Server) executeAllow(ctx context.Context, correlationID string, req *domain.AgentRequest, response *domain.AgentResponse) *domain.AgentResponse {
-	s.orchestrator.TransitionTo(correlationID, domain.StateExecuting)
+	_ = s.orchestrator.TransitionTo(correlationID, domain.StateExecuting)
 
 	var result *domain.ActionResult
 	var err error
@@ -190,15 +190,15 @@ func (s *Server) executeAllow(ctx context.Context, correlationID string, req *do
 			Code:    "EXECUTION_ERROR",
 			Message: err.Error(),
 		}
-		s.orchestrator.SetFailed(correlationID, response.Error)
+		_ = s.orchestrator.SetFailed(correlationID, response.Error)
 		return response
 	}
 
 	response.Status = domain.StatusCompleted
 	response.Result = result
-	s.orchestrator.SetResult(correlationID, result)
+	_ = s.orchestrator.SetResult(correlationID, result)
 
-	s.auditStore.Append(&audit.Event{
+	_ = s.auditStore.Append(&audit.Event{
 		CorrelationID: correlationID,
 		Type:          audit.EventActionExecuted,
 		AgentID:       req.AgentID,
@@ -212,7 +212,7 @@ func (s *Server) executeAllow(ctx context.Context, correlationID string, req *do
 
 // executeWithObligations executes with VEIL transformations.
 func (s *Server) executeWithObligations(ctx context.Context, correlationID string, req *domain.AgentRequest, obligations []domain.Obligation, response *domain.AgentResponse) *domain.AgentResponse {
-	s.orchestrator.TransitionTo(correlationID, domain.StateExecuting)
+	_ = s.orchestrator.TransitionTo(correlationID, domain.StateExecuting)
 
 	var result *domain.ActionResult
 	var err error
@@ -231,15 +231,15 @@ func (s *Server) executeWithObligations(ctx context.Context, correlationID strin
 			Code:    "EXECUTION_ERROR",
 			Message: err.Error(),
 		}
-		s.orchestrator.SetFailed(correlationID, response.Error)
+		_ = s.orchestrator.SetFailed(correlationID, response.Error)
 		return response
 	}
 
 	response.Status = domain.StatusCompleted
 	response.Result = result
-	s.orchestrator.SetResult(correlationID, result)
+	_ = s.orchestrator.SetResult(correlationID, result)
 
-	s.auditStore.Append(&audit.Event{
+	_ = s.auditStore.Append(&audit.Event{
 		CorrelationID: correlationID,
 		Type:          audit.EventVeilApplied,
 		AgentID:       req.AgentID,
@@ -248,7 +248,7 @@ func (s *Server) executeWithObligations(ctx context.Context, correlationID strin
 		},
 	})
 
-	s.auditStore.Append(&audit.Event{
+	_ = s.auditStore.Append(&audit.Event{
 		CorrelationID: correlationID,
 		Type:          audit.EventActionExecuted,
 		AgentID:       req.AgentID,
@@ -270,7 +270,7 @@ func (s *Server) escalateToHuman(correlationID string, response *domain.AgentRes
 		PollURL:          fmt.Sprintf("/v1/human/requests/%s", correlationID),
 	}
 
-	s.auditStore.Append(&audit.Event{
+	_ = s.auditStore.Append(&audit.Event{
 		CorrelationID: correlationID,
 		Type:          audit.EventHumanApprovalRequested,
 		Payload: map[string]any{

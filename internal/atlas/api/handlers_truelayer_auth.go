@@ -66,7 +66,7 @@ func (s *Server) handleTrueLayerCallback(w http.ResponseWriter, r *http.Request)
 	}
 
 	// Log successful connection
-	s.auditStore.Append(&audit.Event{
+	_ = s.auditStore.Append(&audit.Event{
 		Type:        audit.EventTrueLayerConnected,
 		CustomerRef: customerRef,
 		Payload: map[string]any{

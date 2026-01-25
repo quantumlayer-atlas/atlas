@@ -118,12 +118,12 @@ func (h *OAuthHandler) HandleCallback(code, state string) (string, error) {
 
 	// Check expiry
 	if time.Now().After(authState.ExpiresAt) {
-		h.stateStore.Delete(state)
+		_ = h.stateStore.Delete(state)
 		return "", fmt.Errorf("authorization request expired")
 	}
 
 	// Clean up state
-	h.stateStore.Delete(state)
+	_ = h.stateStore.Delete(state)
 
 	// STUB: Exchange code for tokens
 	// In production, this would make an HTTP POST to token endpoint

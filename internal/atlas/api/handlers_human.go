@@ -190,7 +190,7 @@ func (s *Server) handleHumanDecision(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Log human decision
-	s.auditStore.Append(&audit.Event{
+	_ = s.auditStore.Append(&audit.Event{
 		CorrelationID: correlationID,
 		Type:          audit.EventHumanDecisionReceived,
 		HumanID:       req.HumanID,
@@ -230,12 +230,12 @@ func (s *Server) executeApprovedAction(ctx context.Context, correlationID string
 		result, err := s.bankAdapter.InitiatePayment(ctx, wf.CustomerRef, payment)
 		if err != nil {
 			s.logger.Error("payment initiation failed", "error", err, "correlation_id", correlationID)
-			s.orchestrator.SetFailed(correlationID, &domain.ErrorInfo{
+			_ = s.orchestrator.SetFailed(correlationID, &domain.ErrorInfo{
 				Code:    "PAYMENT_FAILED",
 				Message: err.Error(),
 			})
 
-			s.auditStore.Append(&audit.Event{
+			_ = s.auditStore.Append(&audit.Event{
 				CorrelationID: correlationID,
 				Type:          audit.EventActionFailed,
 				Payload: map[string]any{
@@ -245,12 +245,12 @@ func (s *Server) executeApprovedAction(ctx context.Context, correlationID string
 			return
 		}
 
-		s.orchestrator.SetResult(correlationID, &domain.ActionResult{
+		_ = s.orchestrator.SetResult(correlationID, &domain.ActionResult{
 			Type: domain.ResultTypePayment,
 			Data: result,
 		})
 
-		s.auditStore.Append(&audit.Event{
+		_ = s.auditStore.Append(&audit.Event{
 			CorrelationID: correlationID,
 			Type:          audit.EventActionExecuted,
 			Payload: map[string]any{
