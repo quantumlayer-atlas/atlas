@@ -1,0 +1,310 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 9%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 9%;
+    --primary: 0 0% 9%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 0 0% 96%;
+    --secondary-foreground: 0 0% 9%;
+    --muted: 0 0% 96%;
+    --muted-foreground: 0 0% 45%;
+    --accent: 0 0% 96%;
+    --accent-foreground: 0 0% 9%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 90%;
+    --input: 0 0% 90%;
+    --ring: 0 0% 9%;
+    --radius: 0.75rem;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    @apply tracking-tight;
+  }
+}
+
+@layer components {
+  /* Cards - Apple-ish soft shadows */
+  .card {
+    @apply rounded-2xl border border-neutral-200/60 bg-white shadow-sm;
+  }
+
+  .card-header {
+    @apply flex flex-col space-y-1.5 p-6;
+  }
+
+  .card-title {
+    @apply text-lg font-semibold leading-none tracking-tight text-neutral-900;
+  }
+
+  .card-description {
+    @apply text-sm text-neutral-500;
+  }
+
+  .card-content {
+    @apply p-6 pt-0;
+  }
+
+  /* Buttons - Minimal, refined */
+  .btn {
+    @apply inline-flex items-center justify-center rounded-full text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply btn bg-neutral-900 text-white hover:bg-neutral-800 h-11 px-6;
+  }
+
+  .btn-secondary {
+    @apply btn bg-neutral-100 text-neutral-900 hover:bg-neutral-200 h-11 px-6;
+  }
+
+  .btn-outline {
+    @apply btn border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-900 h-11 px-6;
+  }
+
+  .btn-ghost {
+    @apply btn hover:bg-neutral-100 text-neutral-600 hover:text-neutral-900 h-11 px-4;
+  }
+
+  .btn-destructive {
+    @apply btn bg-red-600 text-white hover:bg-red-700 h-11 px-6;
+  }
+
+  .btn-sm {
+    @apply h-9 px-4 text-sm;
+  }
+
+  .btn-lg {
+    @apply h-12 px-8 text-base;
+  }
+
+  /* Inputs - Clean, minimal */
+  .input {
+    @apply flex h-11 w-full rounded-xl border border-neutral-200 bg-white px-4 py-2 text-sm ring-offset-background transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-neutral-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .label {
+    @apply text-sm font-medium text-neutral-700 leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70;
+  }
+
+  /* Badges - Subtle, refined */
+  .badge {
+    @apply inline-flex items-center rounded-full px-3 py-1 text-xs font-medium transition-colors;
+  }
+
+  .badge-primary {
+    @apply badge bg-neutral-900 text-white;
+  }
+
+  .badge-secondary {
+    @apply badge bg-neutral-100 text-neutral-700;
+  }
+
+  .badge-outline {
+    @apply badge border border-neutral-200 text-neutral-700;
+  }
+
+  .badge-destructive {
+    @apply badge bg-red-100 text-red-700;
+  }
+
+  .badge-success {
+    @apply badge bg-green-100 text-green-700;
+  }
+
+  .badge-warning {
+    @apply badge bg-amber-100 text-amber-700;
+  }
+
+  /* Separator */
+  .separator {
+    @apply shrink-0 bg-neutral-200 h-px w-full;
+  }
+
+  /* Status dots */
+  .status-dot {
+    @apply h-2 w-2 rounded-full;
+  }
+
+  .status-dot-ok {
+    @apply status-dot bg-green-500;
+  }
+
+  .status-dot-warn {
+    @apply status-dot bg-amber-500;
+  }
+
+  .status-dot-error {
+    @apply status-dot bg-red-500;
+  }
+
+  .status-dot-pending {
+    @apply status-dot bg-blue-500 animate-pulse;
+  }
+
+  /* Section containers */
+  .section {
+    @apply py-24 px-6;
+  }
+
+  .section-sm {
+    @apply py-16 px-6;
+  }
+
+  .container-narrow {
+    @apply max-w-4xl mx-auto;
+  }
+
+  .container-wide {
+    @apply max-w-6xl mx-auto;
+  }
+}
+
+/* Custom scrollbar - minimal */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground) / 0.2);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.4);
+}
+
+/* Animations - Subtle */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.3s ease-out;
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.5s ease-out;
+}
+
+.animate-slide-in {
+  animation: slideIn 0.3s ease-out;
+}
+
+/* Staggered animation delays */
+.delay-100 { animation-delay: 100ms; }
+.delay-200 { animation-delay: 200ms; }
+.delay-300 { animation-delay: 300ms; }
+.delay-400 { animation-delay: 400ms; }
+
+/* JSON Viewer - Muted, clean */
+.json-viewer {
+  @apply font-mono text-xs leading-relaxed bg-neutral-50 rounded-xl p-4 overflow-auto;
+}
+
+.json-viewer .key {
+  @apply text-neutral-600;
+}
+
+.json-viewer .string {
+  @apply text-green-700;
+}
+
+.json-viewer .number {
+  @apply text-amber-700;
+}
+
+.json-viewer .boolean {
+  @apply text-purple-700;
+}
+
+.json-viewer .null {
+  @apply text-neutral-400;
+}
+
+/* Landing page specific */
+.hero-gradient {
+  background: linear-gradient(180deg, #fafafa 0%, #ffffff 100%);
+}
+
+.feature-card {
+  @apply bg-white rounded-2xl p-8 border border-neutral-100 hover:border-neutral-200 hover:shadow-lg transition-all duration-300;
+}
+
+/* Glass effect for landing nav */
+.nav-glass {
+  @apply bg-white/80 backdrop-blur-xl border-b border-neutral-200/50;
+}
+
+/* Skeleton loading */
+.skeleton {
+  @apply bg-neutral-200 rounded-lg animate-pulse;
+}
+
+/* Empty state */
+.empty-state {
+  @apply flex flex-col items-center justify-center py-16 text-center;
+}
+
+.empty-state-icon {
+  @apply h-12 w-12 text-neutral-300 mb-4;
+}
+
+.empty-state-title {
+  @apply text-lg font-medium text-neutral-900 mb-1;
+}
+
+.empty-state-description {
+  @apply text-sm text-neutral-500;
+}

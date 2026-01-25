@@ -8,6 +8,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/go-chi/cors"
 
 	"github.com/quantumlayer/atlas/internal/atlas/aiassist"
 	"github.com/quantumlayer/atlas/internal/atlas/api/gen"
@@ -114,6 +115,16 @@ func NewServer(cfg ServerConfig, logger *slog.Logger) *Server {
 // For OpenAPI-validated routing, use NewOpenAPIRouter instead.
 func (s *Server) NewRouter() *chi.Mux {
 	r := chi.NewRouter()
+
+	// CORS middleware - allow frontend on different port/host
+	r.Use(cors.Handler(cors.Options{
+		AllowedOrigins:   []string{"*"}, // Allow all origins for development
+		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-API-Key", "X-Operator-Token"},
+		ExposedHeaders:   []string{"Link"},
+		AllowCredentials: false, // Must be false when using wildcard origin
+		MaxAge:           300,
+	}))
 
 	// Middleware
 	r.Use(middleware.RequestID)

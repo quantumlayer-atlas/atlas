@@ -44,3 +44,32 @@ Thumbs.db
 
 # Build artifacts
 dist/
+
+# ===================
+# UI (Next.js)
+# ===================
+
+# Dependencies
+ui/node_modules/
+
+# Next.js build output
+ui/.next/
+ui/out/
+
+# Production build
+ui/build/
+
+# Debug logs
+ui/npm-debug.log*
+ui/yarn-debug.log*
+ui/yarn-error.log*
+
+# TypeScript
+ui/*.tsbuildinfo
+ui/next-env.d.ts
+
+# Vercel
+ui/.vercel
+
+# ESLint cache
+ui/.eslintcache

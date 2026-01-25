@@ -101,10 +101,29 @@ openapi-check: install-oapi-codegen
 ci: openapi-validate openapi-check test build
 	@echo "CI checks passed"
 
+# =============================================================================
+# UI Targets
+# =============================================================================
+
+# Install UI dependencies
+ui-install:
+	@echo "Installing UI dependencies..."
+	cd ui && npm install
+
+# Run UI development server
+ui:
+	@echo "Starting UI development server..."
+	cd ui && npm run dev
+
+# Build UI for production
+ui-build:
+	@echo "Building UI for production..."
+	cd ui && npm run build
+
 # Help
 help:
 	@echo "Available targets:"
-	@echo "  run             - Run the server"
+	@echo "  run             - Run the backend server"
 	@echo "  build           - Build the binary"
 	@echo "  test            - Run tests"
 	@echo "  test-coverage   - Run tests with coverage report"
@@ -113,6 +132,11 @@ help:
 	@echo "  lint            - Run linter"
 	@echo "  deps            - Download dependencies"
 	@echo "  dev             - Run with hot reload (requires air)"
+	@echo ""
+	@echo "UI targets:"
+	@echo "  ui-install      - Install UI dependencies"
+	@echo "  ui              - Run UI development server"
+	@echo "  ui-build        - Build UI for production"
 	@echo ""
 	@echo "OpenAPI targets:"
 	@echo "  openapi-gen     - Generate Go code from OpenAPI spec"

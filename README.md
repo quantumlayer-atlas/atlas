@@ -314,6 +314,68 @@ curl http://localhost:8080/v1/human/requests/{correlation_id}
 
 ---
 
+## Web UI
+
+ATLAS includes a polished Next.js web interface for demo purposes.
+
+### Quick Start (UI)
+
+```bash
+# Terminal 1: Start the backend
+cd /home/satish/quantumlayer-atlas
+make run
+
+# Terminal 2: Start the UI
+cd /home/satish/quantumlayer-atlas/ui
+npm install
+npm run dev
+```
+
+The UI runs at **http://localhost:3000** and connects to the backend at port 8080.
+
+### UI Pages
+
+| Page | URL | Description |
+|------|-----|-------------|
+| **Dashboard** | `/` | System status, agent actions, demo checklist |
+| **Approvals** | `/approvals` | Review and approve HIGH risk actions (HITL) |
+| **Audit** | `/audit` | View event timeline with hash chain |
+| **Connect** | `/connect` | TrueLayer sandbox bank connection |
+
+### UI Configuration
+
+Copy the example env file:
+
+```bash
+cd ui
+cp .env.local.example .env.local
+```
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `NEXT_PUBLIC_API_BASE_URL` | http://localhost:8080 | Backend API URL |
+| `NEXT_PUBLIC_DEMO_API_KEY` | demo_key_12345 | API key for agent requests |
+
+### Demo Flow
+
+1. **Start Backend & UI** - Follow quick start above
+2. **Connect Bank** - Go to `/connect`, click "Connect Bank Account"
+3. **Use sandbox credentials** - username: `john`, password: `doe`
+4. **Run Agent Actions** - On Dashboard, click Balance/Transactions/Payment
+5. **Review Approvals** - Payment creates pending approval at `/approvals`
+6. **View Audit Trail** - Check event timeline at `/audit`
+
+### Running Both with Make
+
+```bash
+# Add to Makefile if needed:
+make run       # Backend only
+make ui        # UI only (npm run dev in ui/)
+make run-all   # Both (requires tmux or separate terminals)
+```
+
+---
+
 ## Project Structure
 
 ```
@@ -321,6 +383,15 @@ curl http://localhost:8080/v1/human/requests/{correlation_id}
 ├── api/
 │   ├── openapi.yaml             # OpenAPI 3.0 spec (authoritative)
 │   └── oapi-codegen.yaml        # Code generation config
+├── ui/                          # Next.js Web UI
+│   ├── app/                     # App Router pages
+│   │   ├── page.tsx             # Dashboard
+│   │   ├── approvals/           # HITL approval interface
+│   │   ├── audit/               # Audit trail viewer
+│   │   └── connect/             # TrueLayer connection
+│   ├── components/              # React components
+│   ├── lib/                     # API client, types, utils
+│   └── package.json
 ├── cmd/
 │   └── server/
 │       └── main.go              # Entry point
