@@ -1,0 +1,1027 @@
+openapi: 3.0.3
+info:
+  title: QuantumLayer ATLAS API
+  version: 0.1.0
+  description: |
+    Governance API for autonomous agent interactions.
+
+    **Key Principles:**
+    - Agent input is UNTRUSTED - all input is validated
+    - Policy decisions are DETERMINISTIC - no AI makes allow/deny decisions
+    - AI is OPTIONAL and NON-AUTHORITATIVE - may assist in parsing only
+    - Privacy-before-intelligence - VEIL transforms data before external access
+    - Human-in-the-loop - HIGH risk actions require human approval
+
+    ATLAS sits between untrusted external agents (voice assistants, AI agents) and
+    sensitive backend systems, enforcing deterministic policy gates, privacy transformations,
+    human-in-the-loop approval workflows, and complete audit trails.
+  contact:
+    name: QuantumLayer
+  license:
+    name: Proprietary
+
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+
+tags:
+  - name: Health
+    description: Health and readiness checks
+  - name: Agent
+    description: Agent request processing endpoints
+  - name: Human
+    description: Human-in-the-loop approval endpoints
+  - name: Audit
+    description: Audit trail query and export endpoints
+  - name: TrueLayer
+    description: TrueLayer OAuth integration endpoints
+
+paths:
+  /health:
+    get:
+      tags:
+        - Health
+      summary: Basic health check
+      description: Returns basic health status of the server.
+      operationId: getHealth
+      responses:
+        '200':
+          description: Server is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /ready:
+    get:
+      tags:
+        - Health
+      summary: Readiness check
+      description: Returns readiness status including dependency checks.
+      operationId: getReady
+      responses:
+        '200':
+          description: Server is ready
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadyResponse'
+
+  /v1/agent/request:
+    post:
+      tags:
+        - Agent
+      summary: Submit agent action request
+      description: |
+        Processes an incoming request from an external agent.
+
+        **Critical Flow:**
+        1. Validate request (agent input is UNTRUSTED)
+        2. Create workflow with correlation ID
+        3. Classify intent (DETERMINISTIC)
+        4. Apply policy (DETERMINISTIC - no AI)
+        5. Execute based on decision:
+           - ALLOW: Execute immediately
+           - ALLOW_WITH_OBLIGATIONS: Execute + apply VEIL transformations
+           - REQUIRE_HUMAN: Queue for human approval
+           - DENY: Reject with reason
+      operationId: submitAgentRequest
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentRequest'
+            examples:
+              balanceCheck:
+                summary: Balance check (LOW risk)
+                value:
+                  agent_id: "Siri_iOS"
+                  customer_ref: "cust_demo_001"
+                  input:
+                    type: "BALANCE_CHECK"
+                    params: {}
+              transactions:
+                summary: Transaction history (MEDIUM risk)
+                value:
+                  agent_id: "Alexa"
+                  customer_ref: "cust_demo_001"
+                  input:
+                    type: "TRANSACTIONS"
+                    params:
+                      days: 30
+              payment:
+                summary: Payment initiation (HIGH risk)
+                value:
+                  agent_id: "Siri_iOS"
+                  customer_ref: "cust_demo_001"
+                  input:
+                    type: "PAYMENT_INIT"
+                    params:
+                      amount_gbp: 50.00
+                      currency: "GBP"
+                      to_account_hint: "John Smith"
+      responses:
+        '200':
+          description: Request completed successfully (ALLOW or ALLOW_WITH_OBLIGATIONS)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentResponse'
+        '202':
+          description: Request accepted, pending human approval (REQUIRE_HUMAN)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentResponse'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized - missing or invalid API key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/human/requests:
+    get:
+      tags:
+        - Human
+      summary: List pending approval requests
+      description: Returns all requests pending human approval.
+      operationId: listPendingRequests
+      responses:
+        '200':
+          description: List of pending requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PendingRequestsResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/human/requests/{correlation_id}:
+    get:
+      tags:
+        - Human
+      summary: Get pending request details
+      description: Returns detailed information about a specific request including timeline.
+      operationId: getPendingRequest
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Request details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HumanApprovalDetails'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Request not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/human/requests/{correlation_id}/decision:
+    post:
+      tags:
+        - Human
+      summary: Submit approval or denial
+      description: |
+        Submit a human decision (APPROVE or REJECT) for a pending request.
+        If approved, the action will be executed automatically.
+      operationId: submitHumanDecision
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HumanDecisionRequest'
+            examples:
+              approve:
+                summary: Approve the request
+                value:
+                  decision: "APPROVE"
+                  human_id: "rm_demo_01"
+                  reason: "Customer confirmed via phone"
+              reject:
+                summary: Reject the request
+                value:
+                  decision: "REJECT"
+                  human_id: "rm_demo_01"
+                  reason: "Suspicious activity detected"
+      responses:
+        '200':
+          description: Decision recorded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HumanDecisionResponse'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Request not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict - request not in pending state or already decided
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '410':
+          description: Gone - request has expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/audit/events:
+    get:
+      tags:
+        - Audit
+      summary: Query audit events
+      description: Query audit events with optional filtering by correlation ID, agent, customer, event type, or time range.
+      operationId: getAuditEvents
+      parameters:
+        - name: correlation_id
+          in: query
+          description: Filter by correlation ID
+          schema:
+            type: string
+        - name: agent_id
+          in: query
+          description: Filter by agent ID
+          schema:
+            type: string
+        - name: customer_ref
+          in: query
+          description: Filter by customer reference
+          schema:
+            type: string
+        - name: event_type
+          in: query
+          description: Filter by event type
+          schema:
+            $ref: '#/components/schemas/AuditEventType'
+        - name: from
+          in: query
+          description: Start time (RFC3339)
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          description: End time (RFC3339)
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: Audit events
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditEventsResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/audit/export:
+    get:
+      tags:
+        - Audit
+      summary: Export audit log
+      description: Export audit events in JSON or CSV format.
+      operationId: exportAuditLog
+      parameters:
+        - name: format
+          in: query
+          description: Export format
+          schema:
+            type: string
+            enum: [json, csv]
+            default: json
+        - name: correlation_id
+          in: query
+          description: Filter by correlation ID
+          schema:
+            type: string
+        - name: from
+          in: query
+          description: Start time (RFC3339)
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          description: End time (RFC3339)
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: Audit export
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditExportResponse'
+            text/csv:
+              schema:
+                type: string
+        '400':
+          description: Invalid format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/truelayer/auth/start:
+    get:
+      tags:
+        - TrueLayer
+      summary: Start TrueLayer OAuth
+      description: |
+        Initiates the TrueLayer OAuth flow. Redirects the user to TrueLayer Connect
+        to authorize bank account access.
+      operationId: startTrueLayerAuth
+      parameters:
+        - name: customer_ref
+          in: query
+          required: true
+          description: Customer reference to associate with the connection
+          schema:
+            type: string
+      responses:
+        '302':
+          description: Redirect to TrueLayer Connect
+          headers:
+            Location:
+              description: TrueLayer authorization URL
+              schema:
+                type: string
+        '400':
+          description: Missing customer_ref
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Failed to generate auth URL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/truelayer/auth/callback:
+    get:
+      tags:
+        - TrueLayer
+      summary: OAuth callback
+      description: |
+        Handles the OAuth callback from TrueLayer after user authorization.
+        Exchanges the authorization code for tokens.
+      operationId: handleTrueLayerCallback
+      parameters:
+        - name: code
+          in: query
+          description: Authorization code from TrueLayer
+          schema:
+            type: string
+        - name: state
+          in: query
+          description: State parameter for CSRF protection
+          schema:
+            type: string
+        - name: error
+          in: query
+          description: Error code if authorization failed
+          schema:
+            type: string
+        - name: error_description
+          in: query
+          description: Error description
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Connection successful or error details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrueLayerCallbackResponse'
+        '400':
+          description: Invalid callback parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/truelayer/status:
+    get:
+      tags:
+        - TrueLayer
+      summary: Check connection status
+      description: Returns the TrueLayer connection status for a customer.
+      operationId: getTrueLayerStatus
+      parameters:
+        - name: customer_ref
+          in: query
+          required: true
+          description: Customer reference
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Connection status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrueLayerStatusResponse'
+        '400':
+          description: Missing customer_ref
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: API key for agent authentication
+
+  parameters:
+    CorrelationId:
+      name: correlation_id
+      in: path
+      required: true
+      description: Unique correlation ID for the request
+      schema:
+        type: string
+        pattern: '^corr_[a-f0-9]+_[a-f0-9]+$'
+        example: "corr_19bf5dbf035_e23b964fd9ca"
+
+  schemas:
+    # =========================================================================
+    # Health Schemas
+    # =========================================================================
+    HealthResponse:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum: [ok]
+          example: "ok"
+
+    ReadyResponse:
+      type: object
+      required:
+        - status
+        - checks
+      properties:
+        status:
+          type: string
+          enum: [ready]
+          example: "ready"
+        checks:
+          type: object
+          additionalProperties:
+            type: string
+          example:
+            policy_engine: "ok"
+            workflow: "ok"
+            audit: "ok"
+
+    # =========================================================================
+    # Agent Request/Response Schemas
+    # =========================================================================
+    AgentRequest:
+      type: object
+      required:
+        - agent_id
+        - customer_ref
+        - input
+      properties:
+        agent_id:
+          type: string
+          description: Identifies the requesting agent (e.g., "Siri_iOS", "Alexa")
+          example: "Siri_iOS"
+        customer_ref:
+          type: string
+          description: Customer context identifier
+          example: "cust_demo_001"
+        request_id:
+          type: string
+          description: Optional idempotency key provided by the agent
+        input:
+          $ref: '#/components/schemas/AgentInput'
+
+    AgentInput:
+      type: object
+      required:
+        - type
+      properties:
+        type:
+          $ref: '#/components/schemas/AgentInputType'
+        params:
+          $ref: '#/components/schemas/InputParams'
+
+    AgentInputType:
+      type: string
+      enum:
+        - BALANCE_CHECK
+        - TRANSACTIONS
+        - PAYMENT_INIT
+      description: |
+        Type of action requested:
+        - BALANCE_CHECK: Check account balance (LOW risk)
+        - TRANSACTIONS: Get transaction history (MEDIUM risk, VEIL applied)
+        - PAYMENT_INIT: Initiate a payment (HIGH risk, requires human approval)
+
+    InputParams:
+      type: object
+      description: Action-specific parameters
+      properties:
+        # For PAYMENT_INIT
+        amount_gbp:
+          type: number
+          format: double
+          description: Payment amount in GBP
+        currency:
+          type: string
+          description: Currency code (default GBP)
+          example: "GBP"
+        to_account_hint:
+          type: string
+          description: Payee identifier or name hint
+        # For TRANSACTIONS
+        days:
+          type: integer
+          description: Number of days of transaction history (default 30)
+          minimum: 1
+          maximum: 365
+
+    AgentResponse:
+      type: object
+      required:
+        - correlation_id
+        - status
+      properties:
+        correlation_id:
+          type: string
+          description: Unique identifier linking all events for this request
+          example: "corr_19bf5dbf035_e23b964fd9ca"
+        status:
+          $ref: '#/components/schemas/RequestStatus'
+        decision:
+          $ref: '#/components/schemas/Decision'
+        result:
+          $ref: '#/components/schemas/Result'
+        next:
+          $ref: '#/components/schemas/NextActions'
+        error:
+          $ref: '#/components/schemas/ErrorInfo'
+
+    RequestStatus:
+      type: string
+      enum:
+        - COMPLETED
+        - PENDING_HUMAN_APPROVAL
+        - DENIED
+        - FAILED
+      description: |
+        Current status of the request:
+        - COMPLETED: Action executed successfully
+        - PENDING_HUMAN_APPROVAL: Awaiting human operator decision
+        - DENIED: Request denied by policy
+        - FAILED: Execution failed
+
+    Decision:
+      type: object
+      required:
+        - risk
+        - policy_outcome
+      properties:
+        risk:
+          $ref: '#/components/schemas/RiskLevel'
+        policy_outcome:
+          $ref: '#/components/schemas/PolicyOutcome'
+        obligations:
+          type: array
+          items:
+            type: string
+          description: Applied obligations (e.g., SANITIZE_TRANSACTIONS)
+        reason:
+          type: string
+          description: Explanation of the policy decision
+
+    RiskLevel:
+      type: string
+      enum:
+        - LOW
+        - MEDIUM
+        - HIGH
+      description: |
+        Risk classification (DETERMINISTIC based on action type):
+        - LOW: Balance checks
+        - MEDIUM: Transaction history
+        - HIGH: Payments and unknown actions
+
+    PolicyOutcome:
+      type: string
+      enum:
+        - ALLOW
+        - ALLOW_WITH_OBLIGATIONS
+        - REQUIRE_HUMAN
+        - DENY
+      description: |
+        Policy decision outcome (DETERMINISTIC - no AI):
+        - ALLOW: Execute immediately
+        - ALLOW_WITH_OBLIGATIONS: Execute with VEIL transformations
+        - REQUIRE_HUMAN: Queue for human approval
+        - DENY: Reject the request
+
+    Result:
+      type: object
+      required:
+        - type
+        - data
+      properties:
+        type:
+          $ref: '#/components/schemas/ResultType'
+        data:
+          type: object
+          description: Result data (structure depends on type)
+          additionalProperties: true
+
+    ResultType:
+      type: string
+      enum:
+        - BALANCE
+        - TRANSACTIONS_SUMMARY
+        - PAYMENT
+      description: Type of result returned
+
+    NextActions:
+      type: object
+      properties:
+        human_approval_url:
+          type: string
+          description: URL for human approval interface
+          example: "/v1/human/requests/corr_19bf5dbf035_e23b964fd9ca"
+        poll_url:
+          type: string
+          description: URL to poll for status updates
+
+    # =========================================================================
+    # Human Approval Schemas
+    # =========================================================================
+    PendingRequestsResponse:
+      type: object
+      required:
+        - requests
+        - total
+      properties:
+        requests:
+          type: array
+          items:
+            $ref: '#/components/schemas/PendingRequestSummary'
+        total:
+          type: integer
+          description: Total number of pending requests
+
+    PendingRequestSummary:
+      type: object
+      properties:
+        correlation_id:
+          type: string
+        agent_id:
+          type: string
+        customer_ref:
+          type: string
+        input_type:
+          $ref: '#/components/schemas/AgentInputType'
+        params:
+          $ref: '#/components/schemas/InputParams'
+        risk_level:
+          $ref: '#/components/schemas/RiskLevel'
+        status:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+
+    HumanApprovalDetails:
+      type: object
+      properties:
+        correlation_id:
+          type: string
+        agent_id:
+          type: string
+        customer_ref:
+          type: string
+        action:
+          $ref: '#/components/schemas/AgentInputType'
+        params:
+          $ref: '#/components/schemas/InputParams'
+        status:
+          type: string
+        risk_level:
+          $ref: '#/components/schemas/RiskLevel'
+        risk_factors:
+          type: array
+          items:
+            type: string
+          description: Reasons why this request requires human approval
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        timeline:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimelineEvent'
+        human_decision:
+          $ref: '#/components/schemas/RecordedHumanDecision'
+        result:
+          $ref: '#/components/schemas/Result'
+
+    TimelineEvent:
+      type: object
+      properties:
+        event:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        data:
+          type: object
+          additionalProperties: true
+
+    HumanDecisionRequest:
+      type: object
+      required:
+        - decision
+        - human_id
+      properties:
+        decision:
+          $ref: '#/components/schemas/HumanDecisionType'
+        human_id:
+          type: string
+          description: Identifier of the human operator making the decision
+          example: "rm_demo_01"
+        reason:
+          type: string
+          description: Optional reason for the decision
+          example: "Customer confirmed via phone"
+
+    HumanDecisionType:
+      type: string
+      enum:
+        - APPROVE
+        - REJECT
+      description: Human operator's decision
+
+    RecordedHumanDecision:
+      type: object
+      properties:
+        decision:
+          $ref: '#/components/schemas/HumanDecisionType'
+        human_id:
+          type: string
+        reason:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+
+    HumanDecisionResponse:
+      type: object
+      required:
+        - correlation_id
+        - status
+        - decision
+      properties:
+        correlation_id:
+          type: string
+        status:
+          type: string
+          enum: [DECISION_RECORDED]
+        decision:
+          $ref: '#/components/schemas/HumanDecisionType'
+        user_id:
+          type: string
+        next_state:
+          type: string
+
+    # =========================================================================
+    # Audit Schemas
+    # =========================================================================
+    AuditEventsResponse:
+      type: object
+      required:
+        - events
+        - total
+      properties:
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditEvent'
+        total:
+          type: integer
+
+    AuditEvent:
+      type: object
+      properties:
+        event_id:
+          type: string
+        correlation_id:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        event_type:
+          $ref: '#/components/schemas/AuditEventType'
+        agent_id:
+          type: string
+        customer_ref:
+          type: string
+        human_id:
+          type: string
+        payload:
+          type: object
+          additionalProperties: true
+        prev_hash:
+          type: string
+          description: Hash of the previous event (for tamper detection)
+        hash:
+          type: string
+          description: SHA256 hash of this event
+
+    AuditEventType:
+      type: string
+      enum:
+        - REQUEST_RECEIVED
+        - INTENT_CLASSIFIED
+        - DECISION_MADE
+        - HUMAN_APPROVAL_REQUESTED
+        - HUMAN_DECISION_RECEIVED
+        - VEIL_TRANSFORMATION_APPLIED
+        - ACTION_EXECUTED
+        - ACTION_FAILED
+        - RESPONSE_SENT
+        - TRUELAYER_CONNECTED
+
+    AuditExportResponse:
+      type: object
+      properties:
+        export_metadata:
+          type: object
+          properties:
+            generated_at:
+              type: string
+              format: date-time
+            generated_by:
+              type: string
+            filter:
+              type: object
+            total_events:
+              type: integer
+            format_version:
+              type: string
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditEvent'
+
+    # =========================================================================
+    # TrueLayer Schemas
+    # =========================================================================
+    TrueLayerCallbackResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [CONNECTED, ERROR]
+        customer_ref:
+          type: string
+        message:
+          type: string
+        error:
+          type: string
+
+    TrueLayerStatusResponse:
+      type: object
+      required:
+        - customer_ref
+        - status
+      properties:
+        customer_ref:
+          type: string
+        status:
+          type: string
+          enum: [CONNECTED, NOT_CONNECTED]
+        connected_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        scopes:
+          type: array
+          items:
+            type: string
+        connect_url:
+          type: string
+          description: URL to start connection (when NOT_CONNECTED)
+
+    # =========================================================================
+    # Error Schemas
+    # =========================================================================
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorInfo'
+
+    ErrorInfo:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          description: Machine-readable error code
+          example: "INVALID_REQUEST"
+        message:
+          type: string
+          description: Human-readable error message
+          example: "agent_id is required"
+        correlation_id:
+          type: string
+          description: Correlation ID if available

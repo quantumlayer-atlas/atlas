@@ -1,0 +1,123 @@
+.PHONY: run build test clean lint fmt openapi-gen openapi-validate
+
+# Default target
+all: build
+
+# Run the server
+run:
+	@echo "Starting ATLAS server..."
+	go run cmd/server/main.go
+
+# Build the binary
+build:
+	@echo "Building ATLAS..."
+	go build -o bin/atlas cmd/server/main.go
+
+# Run tests
+test:
+	@echo "Running tests..."
+	go test -v ./...
+
+# Run tests with coverage
+test-coverage:
+	@echo "Running tests with coverage..."
+	go test -v -coverprofile=coverage.out ./...
+	go tool cover -html=coverage.out -o coverage.html
+
+# Clean build artifacts
+clean:
+	@echo "Cleaning..."
+	rm -rf bin/
+	rm -f coverage.out coverage.html
+
+# Format code
+fmt:
+	@echo "Formatting code..."
+	go fmt ./...
+
+# Run linter (requires golangci-lint)
+lint:
+	@echo "Linting..."
+	golangci-lint run
+
+# Download dependencies
+deps:
+	@echo "Downloading dependencies..."
+	go mod download
+	go mod tidy
+
+# Generate all code (including OpenAPI)
+generate: openapi-gen
+	@echo "Running go generate..."
+	go generate ./...
+
+# Development mode with hot reload (requires air)
+dev:
+	@echo "Starting development server with hot reload..."
+	@command -v air >/dev/null 2>&1 || { echo "air not found. Install with: go install github.com/cosmtrek/air@latest"; exit 1; }
+	air
+
+# =============================================================================
+# OpenAPI Code Generation
+# =============================================================================
+
+# oapi-codegen binary path (installed via go install)
+OAPI_CODEGEN := $(shell go env GOPATH)/bin/oapi-codegen
+
+# Install oapi-codegen if not present
+.PHONY: install-oapi-codegen
+install-oapi-codegen:
+	@if [ ! -f "$(OAPI_CODEGEN)" ]; then \
+		echo "Installing oapi-codegen..."; \
+		go install github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@latest; \
+	fi
+
+# Generate Go code from OpenAPI spec
+openapi-gen: install-oapi-codegen
+	@echo "Generating Go code from OpenAPI spec..."
+	@mkdir -p internal/atlas/api/gen
+	$(OAPI_CODEGEN) --config api/oapi-codegen.yaml api/openapi.yaml
+	@echo "Generated: internal/atlas/api/gen/openapi.gen.go"
+
+# Validate OpenAPI spec (basic syntax check)
+openapi-validate: install-oapi-codegen
+	@echo "Validating OpenAPI spec..."
+	@$(OAPI_CODEGEN) --config api/oapi-codegen.yaml api/openapi.yaml > /dev/null && echo "OpenAPI spec is valid" || { echo "OpenAPI spec validation failed"; exit 1; }
+
+# Check if generated code is up-to-date
+openapi-check: install-oapi-codegen
+	@echo "Checking if OpenAPI generated code is up-to-date..."
+	@$(OAPI_CODEGEN) --package gen -generate models,chi-server,embedded-spec api/openapi.yaml > /tmp/openapi.gen.go.tmp
+	@diff -q internal/atlas/api/gen/openapi.gen.go /tmp/openapi.gen.go.tmp > /dev/null && \
+		echo "Generated code is up-to-date" || \
+		{ echo "Generated code is OUT OF DATE. Run 'make openapi-gen' to regenerate."; exit 1; }
+	@rm -f /tmp/openapi.gen.go.tmp
+
+# =============================================================================
+# CI Targets
+# =============================================================================
+
+# CI target: validate, test, and build
+ci: openapi-validate openapi-check test build
+	@echo "CI checks passed"
+
+# Help
+help:
+	@echo "Available targets:"
+	@echo "  run             - Run the server"
+	@echo "  build           - Build the binary"
+	@echo "  test            - Run tests"
+	@echo "  test-coverage   - Run tests with coverage report"
+	@echo "  clean           - Clean build artifacts"
+	@echo "  fmt             - Format code"
+	@echo "  lint            - Run linter"
+	@echo "  deps            - Download dependencies"
+	@echo "  dev             - Run with hot reload (requires air)"
+	@echo ""
+	@echo "OpenAPI targets:"
+	@echo "  openapi-gen     - Generate Go code from OpenAPI spec"
+	@echo "  openapi-validate - Validate OpenAPI spec syntax"
+	@echo "  openapi-check   - Check if generated code is up-to-date"
+	@echo ""
+	@echo "CI targets:"
+	@echo "  ci              - Run all CI checks (validate, test, build)"

@@ -1,0 +1,425 @@
+# QuantumLayer ATLAS
+
+**Governance for Autonomous Systems**
+
+ATLAS is a governance and control plane for AI agents, voice assistants, and autonomous systems. It sits between untrusted external agents and sensitive backend systems, enforcing deterministic policy gates, privacy transformations, human-in-the-loop approval workflows, and complete audit trails.
+
+---
+
+## Where is the AI in ATLAS?
+
+**IMPORTANT: ATLAS is NOT an "AI decides" system.**
+
+| Component | Role of AI |
+|-----------|------------|
+| **Policy Decision Point (PDP)** | ❌ No AI. Decisions are deterministic and rule-based. |
+| **Risk Classification** | ❌ No AI. Risk levels are determined by action type. |
+| **Intent Parsing (optional)** | ⚠️ AI may assist (future). Non-authoritative. |
+| **Response Summarization (optional)** | ⚠️ AI may assist (future). Non-authoritative. |
+| **Final Allow/Deny/Escalate** | ❌ No AI. Always deterministic policy rules. |
+
+**Key Principle:** AI is optional and non-authoritative. Policy decisions are deterministic. AI can only assist in parsing and summarization. AI never has final authority.
+
+The current implementation uses **zero AI**. All decisions are made by explicit rules that can be tested, audited, and explained.
+
+---
+
+## Quick Start
+
+### Prerequisites
+
+- Go 1.22+
+- Make (optional)
+
+### Run the Server
+
+```bash
+# Clone the repository (if not already done)
+cd /home/satish/quantumlayer-atlas
+
+# Install dependencies
+go mod download
+
+# Run the server
+go run cmd/server/main.go
+
+# Or use make
+make run
+```
+
+The server starts on port 8080 by default.
+
+### Verify it's Running
+
+```bash
+curl http://localhost:8080/health
+# {"status":"ok"}
+```
+
+---
+
+## Example API Calls
+
+### 1. Balance Check (LOW Risk → Immediate Allow)
+
+```bash
+curl -X POST http://localhost:8080/v1/agent/request \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: demo_key_12345" \
+  -d '{
+    "agent_id": "Siri_iOS",
+    "customer_ref": "cust_demo_001",
+    "input": {
+      "type": "BALANCE_CHECK",
+      "params": {}
+    }
+  }'
+```
+
+**Expected Response:**
+```json
+{
+  "correlation_id": "corr_...",
+  "status": "COMPLETED",
+  "decision": {
+    "risk": "LOW",
+    "policy_outcome": "ALLOW"
+  },
+  "result": {
+    "type": "BALANCE",
+    "data": {
+      "current": 1234.56,
+      "available": 1200.00,
+      "currency": "GBP"
+    }
+  }
+}
+```
+
+### 2. Transaction History (MEDIUM Risk → Allow with VEIL)
+
+```bash
+curl -X POST http://localhost:8080/v1/agent/request \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: demo_key_12345" \
+  -d '{
+    "agent_id": "Alexa",
+    "customer_ref": "cust_demo_001",
+    "input": {
+      "type": "TRANSACTIONS",
+      "params": {
+        "days": 30
+      }
+    }
+  }'
+```
+
+**Expected Response:**
+```json
+{
+  "correlation_id": "corr_...",
+  "status": "COMPLETED",
+  "decision": {
+    "risk": "MEDIUM",
+    "policy_outcome": "ALLOW_WITH_OBLIGATIONS",
+    "obligations": ["SANITIZE_TRANSACTIONS", "MINIMIZE_FIELDS"]
+  },
+  "result": {
+    "type": "TRANSACTIONS_SUMMARY",
+    "data": {
+      "period": "last_30_days",
+      "total_in": 2500.00,
+      "total_out": -1823.45,
+      "transaction_count": 45,
+      "by_category": [...]
+    }
+  }
+}
+```
+
+Note: VEIL-lite has sanitized the response. Merchant names, descriptions, and references are NOT included.
+
+### 3. Payment Initiation (HIGH Risk → Requires Human Approval)
+
+```bash
+curl -X POST http://localhost:8080/v1/agent/request \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: demo_key_12345" \
+  -d '{
+    "agent_id": "Siri_iOS",
+    "customer_ref": "cust_demo_001",
+    "input": {
+      "type": "PAYMENT_INIT",
+      "params": {
+        "amount_gbp": 50.00,
+        "currency": "GBP",
+        "to_account_hint": "demo-beneficiary-1"
+      }
+    }
+  }'
+```
+
+**Expected Response:**
+```json
+{
+  "correlation_id": "corr_abc123...",
+  "status": "PENDING_HUMAN_APPROVAL",
+  "decision": {
+    "risk": "HIGH",
+    "policy_outcome": "REQUIRE_HUMAN"
+  },
+  "next": {
+    "human_approval_url": "/v1/human/requests/corr_abc123..."
+  }
+}
+```
+
+### 4. View Pending Approvals
+
+```bash
+curl http://localhost:8080/v1/human/requests
+```
+
+### 5. Approve the Payment
+
+```bash
+curl -X POST http://localhost:8080/v1/human/requests/{correlation_id}/decision \
+  -H "Content-Type: application/json" \
+  -d '{
+    "decision": "APPROVE",
+    "human_id": "rm_demo_01",
+    "reason": "Customer confirmed via phone"
+  }'
+```
+
+### 6. Query Audit Events
+
+```bash
+# All events for a correlation ID
+curl "http://localhost:8080/v1/audit/events?correlation_id=corr_abc123"
+
+# Export as JSON
+curl "http://localhost:8080/v1/audit/export?format=json" -o audit.json
+
+# Export as CSV
+curl "http://localhost:8080/v1/audit/export?format=csv" -o audit.csv
+```
+
+### 7. TrueLayer Connection (Stub)
+
+```bash
+# Start OAuth flow (redirects to TrueLayer)
+curl "http://localhost:8080/v1/truelayer/auth/start?customer_ref=cust_demo_001"
+
+# Check connection status
+curl "http://localhost:8080/v1/truelayer/status?customer_ref=cust_demo_001"
+```
+
+---
+
+## Project Structure
+
+```
+/home/satish/quantumlayer-atlas/
+├── api/
+│   ├── openapi.yaml             # OpenAPI 3.0 spec (authoritative)
+│   └── oapi-codegen.yaml        # Code generation config
+├── cmd/
+│   └── server/
+│       └── main.go              # Entry point
+├── internal/
+│   └── atlas/
+│       ├── api/                 # HTTP handlers
+│       │   ├── router.go
+│       │   ├── handlers_agent.go
+│       │   ├── handlers_human.go
+│       │   ├── handlers_audit.go
+│       │   ├── handlers_truelayer_auth.go
+│       │   ├── openapi_adapter.go  # Adapts handlers to OpenAPI interface
+│       │   ├── swagger.go          # Optional Swagger UI
+│       │   └── gen/                # Generated code (DO NOT EDIT)
+│       │       └── openapi.gen.go
+│       ├── domain/              # Core types
+│       │   ├── types.go
+│       │   └── validate.go
+│       ├── policy/              # Deterministic PDP
+│       │   ├── engine.go
+│       │   ├── rules.go
+│       │   └── engine_test.go
+│       ├── veil/                # Privacy transformations
+│       │   ├── veil.go
+│       │   └── veil_test.go
+│       ├── workflow/            # Request lifecycle
+│       │   ├── orchestrator.go
+│       │   └── state.go
+│       ├── audit/               # Append-only ledger
+│       │   ├── store.go
+│       │   ├── export.go
+│       │   └── store_test.go
+│       ├── bank/                # Banking adapter
+│       │   ├── adapter.go
+│       │   └── mock.go
+│       ├── truelayer/           # TrueLayer OAuth (stubs)
+│       │   ├── oauth.go
+│       │   ├── store.go
+│       │   └── client.go
+│       └── util/                # Utilities
+│           ├── ids.go
+│           ├── time.go
+│           └── csv.go
+├── docs/                        # Documentation
+│   ├── 00-overview.md
+│   ├── 01-pack-1-grand-vision.md
+│   └── ...
+├── go.mod
+├── Makefile
+├── .env.example
+└── README.md
+```
+
+---
+
+## Policy Rules (Deterministic)
+
+| Input Type | Risk Level | Outcome | Obligations |
+|------------|------------|---------|-------------|
+| `BALANCE_CHECK` | LOW | ALLOW | None |
+| `TRANSACTIONS` | MEDIUM | ALLOW_WITH_OBLIGATIONS | SANITIZE_TRANSACTIONS, MINIMIZE_FIELDS |
+| `PAYMENT_INIT` | HIGH | REQUIRE_HUMAN | None |
+| Unknown | HIGH | DENY | None |
+
+These rules are defined in `internal/atlas/policy/rules.go` and are **completely deterministic**.
+
+---
+
+## OpenAPI Specification
+
+The API is defined using an **OpenAPI 3.0 specification** which serves as the authoritative contract for the API.
+
+### OpenAPI Files
+
+- **Spec**: `api/openapi.yaml` - The authoritative API specification
+- **Config**: `api/oapi-codegen.yaml` - Code generation configuration
+- **Generated**: `internal/atlas/api/gen/openapi.gen.go` - Generated Go types and interfaces
+
+### Regenerate Code
+
+After modifying `api/openapi.yaml`, regenerate the Go code:
+
+```bash
+# Generate Go types and server interface
+make openapi-gen
+
+# Validate the OpenAPI spec
+make openapi-validate
+
+# Check if generated code is up-to-date (useful in CI)
+make openapi-check
+```
+
+### Swagger UI (Development Only)
+
+To enable Swagger UI for interactive API exploration:
+
+```bash
+# Set environment variable and run server
+ATLAS_SWAGGER_ENABLED=true make run
+
+# Then open http://localhost:8080/swagger in your browser
+```
+
+**Note**: Swagger UI is disabled by default and should NOT be enabled in production.
+
+### CI Integration
+
+The `make ci` target validates the OpenAPI spec, checks if generated code is up-to-date, runs tests, and builds the binary:
+
+```bash
+make ci
+```
+
+---
+
+## Running Tests
+
+```bash
+# Run all tests
+go test ./...
+
+# Run tests with verbose output
+go test -v ./...
+
+# Run specific package tests
+go test -v ./internal/atlas/policy/...
+go test -v ./internal/atlas/veil/...
+go test -v ./internal/atlas/audit/...
+```
+
+---
+
+## Configuration
+
+Copy `.env.example` to `.env` and configure:
+
+```bash
+cp .env.example .env
+```
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `ATLAS_PORT` | 8080 | Server port |
+| `ATLAS_ENV` | development | Environment |
+| `DEMO_AGENT_API_KEY` | demo_key_12345 | API key for agents |
+| `ATLAS_SWAGGER_ENABLED` | false | Enable Swagger UI at /swagger (dev only) |
+| `TRUELAYER_CLIENT_ID` | - | TrueLayer client ID |
+| `TRUELAYER_CLIENT_SECRET` | - | TrueLayer secret |
+| `TRUELAYER_REDIRECT_URI` | http://localhost:8080/v1/truelayer/auth/callback | OAuth redirect |
+| `TRUELAYER_ENV` | sandbox | sandbox or production |
+
+---
+
+## Documentation
+
+Full documentation is available in the `docs/` folder:
+
+- [Overview](docs/00-overview.md) - Document index
+- [Pack 1: Grand Vision](docs/01-pack-1-grand-vision.md) - Why ATLAS exists
+- [Pack 2: Reference Architecture](docs/02-pack-2-reference-architecture.md) - Technical architecture
+- [Pack 3: Banking PoC](docs/03-pack-3-banking-poc-truelayer.md) - Demo specification
+- [API Spec](docs/05-api-spec.md) - Complete API documentation
+- [Policy Engine](docs/07-policy-engine.md) - Policy rules documentation
+- [VEIL-lite](docs/08-veil-lite.md) - Privacy transformations
+
+---
+
+## Development
+
+```bash
+# Format code
+make fmt
+
+# Run linter (requires golangci-lint)
+make lint
+
+# Build binary
+make build
+
+# Clean build artifacts
+make clean
+```
+
+---
+
+## License
+
+Proprietary - QuantumLayer
+
+---
+
+## Key Reminders
+
+1. **Agent input is UNTRUSTED** - Always validate
+2. **Policy decisions are DETERMINISTIC** - No AI in the decision path
+3. **Privacy-before-intelligence** - VEIL transforms data before external access
+4. **Human-in-the-loop** - HIGH risk actions require human approval
+5. **Audit everything** - Append-only ledger with hash chain

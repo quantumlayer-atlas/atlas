@@ -1,0 +1,13 @@
+# oapi-codegen configuration for ATLAS API
+#
+# This file configures code generation from the OpenAPI spec.
+# Generated code should NOT be manually edited.
+#
+# Usage: oapi-codegen --config api/oapi-codegen.yaml api/openapi.yaml
+
+package: gen
+output: internal/atlas/api/gen/openapi.gen.go
+generate:
+  - models
+  - chi-server
+  - embedded-spec
