@@ -31,7 +31,7 @@ export function ExportButtons({ correlationId }: ExportButtonsProps) {
 
   return (
     <div className="flex items-center gap-2">
-      <span className="text-sm text-neutral-500 mr-2">Export:</span>
+      <span className="text-sm text-muted mr-2">Export:</span>
       <button
         onClick={() => handleExport("json")}
         disabled={disabled || exporting !== null}

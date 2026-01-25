@@ -16,24 +16,24 @@ function ChecklistItem({ label, status, detail }: ChecklistItemProps) {
   return (
     <div className="flex items-center gap-3 py-3">
       {status === "done" && (
-        <CheckCircle2 className="h-5 w-5 text-green-600 flex-shrink-0" />
+        <CheckCircle2 className="h-5 w-5 text-teal flex-shrink-0" />
       )}
       {status === "pending" && (
-        <Circle className="h-5 w-5 text-neutral-300 flex-shrink-0" />
+        <Circle className="h-5 w-5 text-border flex-shrink-0" />
       )}
       {status === "loading" && (
-        <Loader2 className="h-5 w-5 text-neutral-400 animate-spin flex-shrink-0" />
+        <Loader2 className="h-5 w-5 text-muted animate-spin flex-shrink-0" />
       )}
       <div className="flex-1 min-w-0">
         <p
           className={`text-sm font-medium ${
-            status === "done" ? "text-neutral-900" : "text-neutral-500"
+            status === "done" ? "text-foreground" : "text-muted"
           }`}
         >
           {label}
         </p>
         {detail && (
-          <p className="text-xs text-neutral-400 truncate mt-0.5">{detail}</p>
+          <p className="text-xs text-muted/70 truncate mt-0.5">{detail}</p>
         )}
       </div>
     </div>
@@ -73,7 +73,7 @@ export function DemoChecklist({ lastResponse, aiProvider }: DemoChecklistProps) 
         <p className="card-description">Verify all systems before demo</p>
       </div>
       <div className="card-content">
-        <div className="divide-y divide-neutral-100">
+        <div className="divide-y divide-border">
           <ChecklistItem
             label="Backend OK"
             status={

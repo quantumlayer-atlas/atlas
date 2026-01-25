@@ -1,228 +1,427 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* ═══════════════════════════════════════════════════════════════
+   ATLAS Design System: "Governance Blueprint"
+   A distinctive enterprise aesthetic for banking governance
+   ═══════════════════════════════════════════════════════════════ */
+
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 9%;
+    /* Core palette - Light mode */
+    --background: 40 20% 98%;
+    --background-subtle: 40 15% 95%;
+    --foreground: 220 40% 13%;
+    --foreground-muted: 220 15% 45%;
+
+    /* Navy - Authority */
+    --navy: 220 50% 11%;
+    --navy-light: 220 40% 20%;
+
+    /* Amber - Governance/Warning */
+    --amber: 38 92% 50%;
+    --amber-soft: 38 90% 95%;
+    --amber-muted: 38 40% 60%;
+
+    /* Teal - Success/Safe */
+    --teal: 168 76% 42%;
+    --teal-soft: 168 60% 95%;
+
+    /* Coral - Danger/High Risk */
+    --coral: 0 84% 60%;
+    --coral-soft: 0 80% 96%;
+
+    /* Surfaces */
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 9%;
-    --primary: 0 0% 9%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96%;
-    --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96%;
-    --muted-foreground: 0 0% 45%;
-    --accent: 0 0% 96%;
-    --accent-foreground: 0 0% 9%;
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 90%;
-    --input: 0 0% 90%;
-    --ring: 0 0% 9%;
-    --radius: 0.75rem;
+    --card-elevated: 40 20% 99%;
+    --border: 220 15% 88%;
+    --border-subtle: 220 10% 92%;
+
+    /* Interactive */
+    --ring: 220 50% 11%;
+    --input-border: 220 15% 85%;
+
+    --radius: 0.625rem;
+  }
+
+  .dark {
+    --background: 220 50% 7%;
+    --background-subtle: 220 45% 10%;
+    --foreground: 40 20% 95%;
+    --foreground-muted: 220 15% 60%;
+
+    --navy: 220 50% 95%;
+    --navy-light: 220 40% 80%;
+
+    --amber: 38 92% 55%;
+    --amber-soft: 38 90% 12%;
+    --amber-muted: 38 40% 50%;
+
+    --teal: 168 76% 50%;
+    --teal-soft: 168 60% 12%;
+
+    --coral: 0 84% 65%;
+    --coral-soft: 0 80% 12%;
+
+    --card: 220 45% 10%;
+    --card-elevated: 220 40% 13%;
+    --border: 220 30% 20%;
+    --border-subtle: 220 25% 16%;
+
+    --ring: 38 92% 55%;
+    --input-border: 220 30% 25%;
   }
 }
 
 @layer base {
   * {
-    @apply border-border;
+    @apply border-[hsl(var(--border))];
   }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
-    @apply bg-background text-foreground antialiased;
-    font-feature-settings: "rlig" 1, "calt" 1;
+    @apply bg-[hsl(var(--background))] text-[hsl(var(--foreground))] antialiased;
+    font-family: 'Outfit', system-ui, sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
-  h1, h2, h3, h4, h5, h6 {
+
+  h1, h2, h3 {
+    font-family: 'DM Serif Display', Georgia, serif;
     @apply tracking-tight;
+  }
+
+  h4, h5, h6 {
+    font-family: 'Outfit', system-ui, sans-serif;
+    @apply font-semibold tracking-tight;
+  }
+
+  code, pre, .mono {
+    font-family: 'JetBrains Mono', monospace;
   }
 }
 
+/* ═══════════════════════════════════════════════════════════════
+   Blueprint Grid Background
+   ═══════════════════════════════════════════════════════════════ */
+
+.blueprint-grid {
+  background-image:
+    linear-gradient(hsl(var(--border-subtle)) 1px, transparent 1px),
+    linear-gradient(90deg, hsl(var(--border-subtle)) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.blueprint-grid-dense {
+  background-image:
+    linear-gradient(hsl(var(--border-subtle)) 1px, transparent 1px),
+    linear-gradient(90deg, hsl(var(--border-subtle)) 1px, transparent 1px);
+  background-size: 12px 12px;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Cards & Surfaces
+   ═══════════════════════════════════════════════════════════════ */
+
 @layer components {
-  /* Cards - Apple-ish soft shadows */
   .card {
-    @apply rounded-2xl border border-neutral-200/60 bg-white shadow-sm;
+    @apply rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--card))];
+    box-shadow:
+      0 1px 2px hsl(var(--navy) / 0.03),
+      0 4px 12px hsl(var(--navy) / 0.04);
+  }
+
+  .card-elevated {
+    @apply card bg-[hsl(var(--card-elevated))];
+    box-shadow:
+      0 2px 4px hsl(var(--navy) / 0.04),
+      0 8px 24px hsl(var(--navy) / 0.06);
+  }
+
+  .card-glow {
+    @apply card relative overflow-hidden;
+  }
+
+  .card-glow::before {
+    content: '';
+    @apply absolute -inset-px rounded-xl opacity-0 transition-opacity duration-300;
+    background: linear-gradient(135deg, hsl(var(--amber) / 0.3), hsl(var(--teal) / 0.2));
+  }
+
+  .card-glow:hover::before {
+    @apply opacity-100;
   }
 
   .card-header {
-    @apply flex flex-col space-y-1.5 p-6;
+    @apply flex flex-col space-y-1 p-5 pb-4;
   }
 
   .card-title {
-    @apply text-lg font-semibold leading-none tracking-tight text-neutral-900;
+    font-family: 'Outfit', system-ui, sans-serif;
+    @apply text-base font-semibold text-[hsl(var(--foreground))];
   }
 
   .card-description {
-    @apply text-sm text-neutral-500;
+    @apply text-sm text-[hsl(var(--foreground-muted))];
   }
 
   .card-content {
-    @apply p-6 pt-0;
+    @apply p-5 pt-0;
   }
+}
 
-  /* Buttons - Minimal, refined */
+/* ═══════════════════════════════════════════════════════════════
+   Buttons
+   ═══════════════════════════════════════════════════════════════ */
+
+@layer components {
   .btn {
-    @apply inline-flex items-center justify-center rounded-full text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium
+           transition-all duration-200 ease-out
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--ring))] focus-visible:ring-offset-2
+           disabled:pointer-events-none disabled:opacity-50;
+    font-family: 'Outfit', system-ui, sans-serif;
   }
 
   .btn-primary {
-    @apply btn bg-neutral-900 text-white hover:bg-neutral-800 h-11 px-6;
+    @apply btn h-10 px-5
+           bg-[hsl(var(--navy))] text-white
+           hover:bg-[hsl(var(--navy-light))]
+           active:scale-[0.98];
+  }
+
+  .dark .btn-primary {
+    @apply bg-[hsl(var(--amber))] text-[hsl(220,50%,7%)]
+           hover:brightness-110;
   }
 
   .btn-secondary {
-    @apply btn bg-neutral-100 text-neutral-900 hover:bg-neutral-200 h-11 px-6;
-  }
-
-  .btn-outline {
-    @apply btn border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-900 h-11 px-6;
+    @apply btn h-10 px-5
+           bg-[hsl(var(--background-subtle))] text-[hsl(var(--foreground))]
+           border border-[hsl(var(--border))]
+           hover:bg-[hsl(var(--border-subtle))] hover:border-[hsl(var(--border))/80];
   }
 
   .btn-ghost {
-    @apply btn hover:bg-neutral-100 text-neutral-600 hover:text-neutral-900 h-11 px-4;
+    @apply btn h-10 px-4
+           text-[hsl(var(--foreground-muted))]
+           hover:bg-[hsl(var(--background-subtle))] hover:text-[hsl(var(--foreground))];
   }
 
-  .btn-destructive {
-    @apply btn bg-red-600 text-white hover:bg-red-700 h-11 px-6;
+  .btn-danger {
+    @apply btn h-10 px-5
+           bg-[hsl(var(--coral))] text-white
+           hover:brightness-110;
+  }
+
+  .btn-success {
+    @apply btn h-10 px-5
+           bg-[hsl(var(--teal))] text-white
+           hover:brightness-110;
+  }
+
+  .btn-outline {
+    @apply btn h-10 px-5
+           bg-transparent border border-[hsl(var(--border))]
+           text-[hsl(var(--foreground))]
+           hover:bg-[hsl(var(--background-subtle))] hover:border-[hsl(var(--foreground-muted)/0.3)];
   }
 
   .btn-sm {
-    @apply h-9 px-4 text-sm;
+    @apply h-8 px-3 text-xs;
   }
 
   .btn-lg {
-    @apply h-12 px-8 text-base;
+    @apply h-12 px-6 text-base;
   }
 
-  /* Inputs - Clean, minimal */
+  .btn-icon {
+    @apply h-9 w-9 p-0;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Inputs
+   ═══════════════════════════════════════════════════════════════ */
+
+@layer components {
   .input {
-    @apply flex h-11 w-full rounded-xl border border-neutral-200 bg-white px-4 py-2 text-sm ring-offset-background transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-neutral-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply flex h-10 w-full rounded-lg px-3 py-2 text-sm
+           bg-[hsl(var(--card))] border border-[hsl(var(--input-border))]
+           placeholder:text-[hsl(var(--foreground-muted))]
+           focus:outline-none focus:ring-2 focus:ring-[hsl(var(--ring))] focus:ring-offset-1
+           disabled:cursor-not-allowed disabled:opacity-50
+           transition-shadow duration-200;
+    font-family: 'Outfit', system-ui, sans-serif;
   }
 
   .label {
-    @apply text-sm font-medium text-neutral-700 leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70;
+    @apply text-sm font-medium text-[hsl(var(--foreground))];
+    font-family: 'Outfit', system-ui, sans-serif;
   }
 
-  /* Badges - Subtle, refined */
+  .input-mono {
+    @apply input font-mono text-xs tracking-tight;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Risk Badges - Core to ATLAS identity
+   ═══════════════════════════════════════════════════════════════ */
+
+@layer components {
   .badge {
-    @apply inline-flex items-center rounded-full px-3 py-1 text-xs font-medium transition-colors;
+    @apply inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium;
+    font-family: 'Outfit', system-ui, sans-serif;
   }
 
-  .badge-primary {
-    @apply badge bg-neutral-900 text-white;
+  /* Risk levels */
+  .badge-low {
+    @apply badge bg-[hsl(var(--teal-soft))] text-[hsl(var(--teal))];
   }
 
-  .badge-secondary {
-    @apply badge bg-neutral-100 text-neutral-700;
+  .badge-medium {
+    @apply badge bg-[hsl(var(--amber-soft))] text-[hsl(var(--amber))];
   }
 
-  .badge-outline {
-    @apply badge border border-neutral-200 text-neutral-700;
+  .badge-high {
+    @apply badge bg-[hsl(var(--coral-soft))] text-[hsl(var(--coral))];
   }
 
-  .badge-destructive {
-    @apply badge bg-red-100 text-red-700;
-  }
-
+  /* Status */
   .badge-success {
-    @apply badge bg-green-100 text-green-700;
+    @apply badge bg-[hsl(var(--teal-soft))] text-[hsl(var(--teal))];
   }
 
   .badge-warning {
-    @apply badge bg-amber-100 text-amber-700;
+    @apply badge bg-[hsl(var(--amber-soft))] text-[hsl(var(--amber))];
   }
 
-  /* Separator */
-  .separator {
-    @apply shrink-0 bg-neutral-200 h-px w-full;
+  .badge-error {
+    @apply badge bg-[hsl(var(--coral-soft))] text-[hsl(var(--coral))];
   }
 
-  /* Status dots */
+  .badge-neutral {
+    @apply badge bg-[hsl(var(--background-subtle))] text-[hsl(var(--foreground-muted))];
+  }
+
+  .badge-outline {
+    @apply badge border border-[hsl(var(--border))] text-[hsl(var(--foreground-muted))] bg-transparent;
+  }
+
+  .badge-primary {
+    @apply badge bg-[hsl(var(--navy))] text-white;
+  }
+
+  .dark .badge-primary {
+    @apply bg-[hsl(var(--amber))] text-[hsl(220,50%,7%)];
+  }
+
+  .badge-secondary {
+    @apply badge bg-[hsl(var(--background-subtle))] text-[hsl(var(--foreground-muted))];
+  }
+
+  .badge-amber {
+    @apply badge bg-[hsl(var(--amber-soft))] text-[hsl(var(--amber))];
+  }
+
+  .badge-destructive {
+    @apply badge bg-[hsl(var(--coral-soft))] text-[hsl(var(--coral))];
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Status Indicators with Pulse Animation
+   ═══════════════════════════════════════════════════════════════ */
+
+@layer components {
   .status-dot {
-    @apply h-2 w-2 rounded-full;
+    @apply relative h-2 w-2 rounded-full;
   }
 
-  .status-dot-ok {
-    @apply status-dot bg-green-500;
+  .status-dot::after {
+    content: '';
+    @apply absolute inset-0 rounded-full animate-ping opacity-75;
   }
 
-  .status-dot-warn {
-    @apply status-dot bg-amber-500;
+  .status-ok {
+    @apply status-dot bg-[hsl(var(--teal))];
+  }
+  .status-ok::after {
+    @apply bg-[hsl(var(--teal))];
+    animation-duration: 2s;
   }
 
-  .status-dot-error {
-    @apply status-dot bg-red-500;
+  .status-warn {
+    @apply status-dot bg-[hsl(var(--amber))];
+  }
+  .status-warn::after {
+    @apply bg-[hsl(var(--amber))];
   }
 
-  .status-dot-pending {
-    @apply status-dot bg-blue-500 animate-pulse;
+  .status-error {
+    @apply status-dot bg-[hsl(var(--coral))];
+  }
+  .status-error::after {
+    @apply bg-[hsl(var(--coral))];
   }
 
-  /* Section containers */
-  .section {
-    @apply py-24 px-6;
+  .status-pending {
+    @apply status-dot bg-[hsl(var(--foreground-muted))];
   }
-
-  .section-sm {
-    @apply py-16 px-6;
-  }
-
-  .container-narrow {
-    @apply max-w-4xl mx-auto;
-  }
-
-  .container-wide {
-    @apply max-w-6xl mx-auto;
+  .status-pending::after {
+    @apply bg-[hsl(var(--foreground-muted))];
   }
 }
 
-/* Custom scrollbar - minimal */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+/* ═══════════════════════════════════════════════════════════════
+   Governance Flow Visualization
+   ═══════════════════════════════════════════════════════════════ */
+
+.governance-node {
+  @apply relative flex items-center justify-center w-12 h-12 rounded-xl
+         bg-[hsl(var(--card))] border-2 border-[hsl(var(--border))]
+         transition-all duration-300;
 }
 
-::-webkit-scrollbar-track {
-  background: transparent;
+.governance-node.active {
+  @apply border-[hsl(var(--amber))] shadow-lg;
+  box-shadow: 0 0 20px hsl(var(--amber) / 0.2);
 }
 
-::-webkit-scrollbar-thumb {
-  background: hsl(var(--muted-foreground) / 0.2);
-  border-radius: 3px;
+.governance-connector {
+  @apply h-0.5 bg-gradient-to-r from-[hsl(var(--border))] to-[hsl(var(--amber))];
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--muted-foreground) / 0.4);
+/* ═══════════════════════════════════════════════════════════════
+   Animations
+   ═══════════════════════════════════════════════════════════════ */
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-/* Animations - Subtle */
 @keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
-@keyframes fadeInUp {
+@keyframes slideInLeft {
   from {
     opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes slideIn {
-  from {
-    opacity: 0;
-    transform: translateX(-10px);
+    transform: translateX(-20px);
   }
   to {
     opacity: 1;
@@ -230,81 +429,213 @@
   }
 }
 
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes glow {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.8; }
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.5s ease-out forwards;
+}
+
 .animate-fade-in {
-  animation: fadeIn 0.3s ease-out;
+  animation: fadeIn 0.3s ease-out forwards;
 }
 
-.animate-fade-in-up {
-  animation: fadeInUp 0.5s ease-out;
+.animate-slide-left {
+  animation: slideInLeft 0.4s ease-out forwards;
 }
 
-.animate-slide-in {
-  animation: slideIn 0.3s ease-out;
+.animate-scale-in {
+  animation: scaleIn 0.3s ease-out forwards;
 }
 
-/* Staggered animation delays */
-.delay-100 { animation-delay: 100ms; }
-.delay-200 { animation-delay: 200ms; }
-.delay-300 { animation-delay: 300ms; }
-.delay-400 { animation-delay: 400ms; }
+/* Stagger delays */
+.delay-1 { animation-delay: 50ms; }
+.delay-2 { animation-delay: 100ms; }
+.delay-3 { animation-delay: 150ms; }
+.delay-4 { animation-delay: 200ms; }
+.delay-5 { animation-delay: 250ms; }
 
-/* JSON Viewer - Muted, clean */
+/* ═══════════════════════════════════════════════════════════════
+   JSON/Code Viewer
+   ═══════════════════════════════════════════════════════════════ */
+
 .json-viewer {
-  @apply font-mono text-xs leading-relaxed bg-neutral-50 rounded-xl p-4 overflow-auto;
+  @apply font-mono text-xs leading-relaxed
+         bg-[hsl(var(--background-subtle))] rounded-lg p-4 overflow-auto
+         border border-[hsl(var(--border-subtle))];
 }
 
-.json-viewer .key {
-  @apply text-neutral-600;
+.json-viewer .key { @apply text-[hsl(var(--coral))]; }
+.json-viewer .string { @apply text-[hsl(var(--teal))]; }
+.json-viewer .number { @apply text-[hsl(var(--amber))]; }
+.json-viewer .boolean { @apply text-[hsl(168,76%,42%)]; }
+.json-viewer .null { @apply text-[hsl(var(--foreground-muted))]; }
+
+/* ═══════════════════════════════════════════════════════════════
+   Scrollbar
+   ═══════════════════════════════════════════════════════════════ */
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
 }
 
-.json-viewer .string {
-  @apply text-green-700;
+::-webkit-scrollbar-track {
+  @apply bg-transparent;
 }
 
-.json-viewer .number {
-  @apply text-amber-700;
+::-webkit-scrollbar-thumb {
+  @apply bg-[hsl(var(--border))] rounded-full;
 }
 
-.json-viewer .boolean {
-  @apply text-purple-700;
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-[hsl(var(--foreground-muted)/0.4)];
 }
 
-.json-viewer .null {
-  @apply text-neutral-400;
-}
+/* ═══════════════════════════════════════════════════════════════
+   Empty States
+   ═══════════════════════════════════════════════════════════════ */
 
-/* Landing page specific */
-.hero-gradient {
-  background: linear-gradient(180deg, #fafafa 0%, #ffffff 100%);
-}
-
-.feature-card {
-  @apply bg-white rounded-2xl p-8 border border-neutral-100 hover:border-neutral-200 hover:shadow-lg transition-all duration-300;
-}
-
-/* Glass effect for landing nav */
-.nav-glass {
-  @apply bg-white/80 backdrop-blur-xl border-b border-neutral-200/50;
-}
-
-/* Skeleton loading */
-.skeleton {
-  @apply bg-neutral-200 rounded-lg animate-pulse;
-}
-
-/* Empty state */
 .empty-state {
   @apply flex flex-col items-center justify-center py-16 text-center;
 }
 
 .empty-state-icon {
-  @apply h-12 w-12 text-neutral-300 mb-4;
+  @apply h-12 w-12 text-[hsl(var(--foreground-muted)/0.3)] mb-4;
 }
 
 .empty-state-title {
-  @apply text-lg font-medium text-neutral-900 mb-1;
+  @apply text-base font-medium text-[hsl(var(--foreground))] mb-1;
+  font-family: 'Outfit', system-ui, sans-serif;
 }
 
 .empty-state-description {
-  @apply text-sm text-neutral-500;
+  @apply text-sm text-[hsl(var(--foreground-muted))];
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Skeleton Loading
+   ═══════════════════════════════════════════════════════════════ */
+
+.skeleton {
+  @apply rounded-md bg-gradient-to-r from-[hsl(var(--border-subtle))] via-[hsl(var(--border))] to-[hsl(var(--border-subtle))];
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Glass Effect
+   ═══════════════════════════════════════════════════════════════ */
+
+.glass {
+  @apply bg-[hsl(var(--card)/0.8)] backdrop-blur-xl border border-[hsl(var(--border)/0.5)];
+}
+
+.dark .glass {
+  @apply bg-[hsl(var(--card)/0.6)];
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Section Containers
+   ═══════════════════════════════════════════════════════════════ */
+
+.section {
+  @apply py-20 px-6;
+}
+
+.section-sm {
+  @apply py-12 px-6;
+}
+
+.container-narrow {
+  @apply max-w-3xl mx-auto;
+}
+
+.container-wide {
+  @apply max-w-6xl mx-auto;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Landing Page Hero Gradient
+   ═══════════════════════════════════════════════════════════════ */
+
+.hero-gradient {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -20%, hsl(var(--amber) / 0.08), transparent),
+    radial-gradient(ellipse 60% 40% at 80% 60%, hsl(var(--teal) / 0.05), transparent),
+    hsl(var(--background));
+}
+
+.dark .hero-gradient {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -20%, hsl(var(--amber) / 0.15), transparent),
+    radial-gradient(ellipse 60% 40% at 80% 60%, hsl(var(--teal) / 0.08), transparent),
+    hsl(var(--background));
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Nav Glass Effect
+   ═══════════════════════════════════════════════════════════════ */
+
+.nav-glass {
+  @apply bg-[hsl(var(--background)/0.85)] backdrop-blur-xl border-b border-[hsl(var(--border)/0.5)];
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Feature Cards
+   ═══════════════════════════════════════════════════════════════ */
+
+.feature-card {
+  @apply card p-6 transition-all duration-300 hover:shadow-lg;
+}
+
+.feature-card:hover {
+  transform: translateY(-2px);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Risk Color Utilities
+   ═══════════════════════════════════════════════════════════════ */
+
+.risk-low { @apply text-[hsl(var(--teal))]; }
+.risk-medium { @apply text-[hsl(var(--amber))]; }
+.risk-high { @apply text-[hsl(var(--coral))]; }
+
+.risk-bg-low { @apply bg-[hsl(var(--teal-soft))]; }
+.risk-bg-medium { @apply bg-[hsl(var(--amber-soft))]; }
+.risk-bg-high { @apply bg-[hsl(var(--coral-soft))]; }
+
+/* ═══════════════════════════════════════════════════════════════
+   Timeline Component
+   ═══════════════════════════════════════════════════════════════ */
+
+.timeline-line {
+  @apply absolute left-[17px] top-10 bottom-0 w-px bg-gradient-to-b from-[hsl(var(--border))] to-transparent;
+}
+
+.timeline-node {
+  @apply flex-shrink-0 w-9 h-9 rounded-full bg-[hsl(var(--card))] border-2 border-[hsl(var(--border))]
+         flex items-center justify-center z-10 transition-all duration-200;
+}
+
+.timeline-node.active {
+  @apply border-[hsl(var(--amber))] bg-[hsl(var(--amber-soft))];
 }

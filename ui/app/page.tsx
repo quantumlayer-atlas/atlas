@@ -1,121 +1,268 @@
 "use client";
 
 import Link from "next/link";
+import { useState, useEffect } from "react";
 import {
   Shield,
   ArrowRight,
   Zap,
   Eye,
-  Users,
   FileCheck,
   Server,
   Cloud,
   CheckCircle2,
-  ChevronDown,
+  Moon,
+  Sun,
+  ExternalLink,
+  Lock,
+  Fingerprint,
+  Activity,
 } from "lucide-react";
 
-function LandingNav() {
+/* ═══════════════════════════════════════════════════════════════
+   Theme Toggle
+   ═══════════════════════════════════════════════════════════════ */
+
+function ThemeToggle() {
+  const [isDark, setIsDark] = useState(false);
+
+  useEffect(() => {
+    setIsDark(document.documentElement.classList.contains("dark"));
+  }, []);
+
+  const toggle = () => {
+    const newTheme = !isDark;
+    setIsDark(newTheme);
+    document.documentElement.classList.toggle("dark", newTheme);
+    localStorage.setItem("atlas-theme", newTheme ? "dark" : "light");
+  };
+
   return (
-    <nav className="nav-glass fixed top-0 left-0 right-0 z-50">
+    <button
+      onClick={toggle}
+      className="btn-ghost btn-icon"
+      aria-label="Toggle theme"
+    >
+      {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+    </button>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Navigation
+   ═══════════════════════════════════════════════════════════════ */
+
+function LandingNav() {
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => setScrolled(window.scrollY > 20);
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  return (
+    <nav
+      className={`nav-glass fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        scrolled ? "shadow-sm" : ""
+      }`}
+    >
       <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Shield className="h-6 w-6 text-neutral-900" />
-          <span className="font-semibold text-neutral-900 tracking-tight">ATLAS</span>
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-lg bg-[hsl(var(--navy))] dark:bg-[hsl(var(--amber))] flex items-center justify-center">
+            <Shield className="h-4 w-4 text-white dark:text-[hsl(220,50%,7%)]" />
+          </div>
+          <span className="font-semibold text-[hsl(var(--foreground))] tracking-tight">
+            ATLAS
+          </span>
         </div>
 
-        <div className="hidden md:flex items-center gap-8">
-          <a href="#how" className="text-sm text-neutral-600 hover:text-neutral-900 transition-colors">
+        <div className="hidden md:flex items-center gap-1">
+          <a href="#how" className="btn-ghost btn-sm">
             How it works
           </a>
-          <a href="#journeys" className="text-sm text-neutral-600 hover:text-neutral-900 transition-colors">
+          <a href="#journeys" className="btn-ghost btn-sm">
             Journeys
           </a>
-          <a href="#modes" className="text-sm text-neutral-600 hover:text-neutral-900 transition-colors">
-            Sovereign vs Commercial
+          <a href="#modes" className="btn-ghost btn-sm">
+            Deployment
           </a>
-          <Link href="/demo" className="btn-primary btn-sm">
-            Demo
-          </Link>
         </div>
 
-        <Link href="/demo" className="md:hidden btn-primary btn-sm">
-          Demo
-        </Link>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <Link href="/demo" className="btn-primary btn-sm">
+            Launch Demo
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
       </div>
     </nav>
   );
 }
 
+/* ═══════════════════════════════════════════════════════════════
+   Hero Section
+   ═══════════════════════════════════════════════════════════════ */
+
 function HeroSection() {
   return (
-    <section className="hero-gradient pt-32 pb-24 px-6">
-      <div className="max-w-4xl mx-auto text-center">
-        <h1 className="text-4xl md:text-5xl lg:text-6xl font-semibold text-neutral-900 leading-tight mb-6 animate-fade-in-up">
-          ATLAS is the governance layer that makes agentic AI safe to deploy in banking.
-        </h1>
+    <section className="hero-gradient min-h-[90vh] flex items-center pt-16">
+      <div className="max-w-5xl mx-auto px-6 py-20">
+        <div className="text-center">
+          {/* Eyebrow */}
+          <div className="animate-fade-up opacity-0 delay-1 inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[hsl(var(--border))] bg-[hsl(var(--card))] mb-8">
+            <span className="status-ok" />
+            <span className="text-sm text-[hsl(var(--foreground-muted))]">
+              Governance for Autonomous Systems
+            </span>
+          </div>
 
-        <p className="text-lg md:text-xl text-neutral-600 max-w-2xl mx-auto mb-10 animate-fade-in-up" style={{ animationDelay: "100ms" }}>
-          Deterministic policy. Privacy-first data minimisation (VEIL). Human approvals for high-risk actions. Tamper-evident audit trails.
-        </p>
+          {/* Headline */}
+          <h1 className="animate-fade-up opacity-0 delay-2 text-4xl md:text-5xl lg:text-6xl font-normal text-[hsl(var(--foreground))] leading-[1.1] mb-6 max-w-4xl mx-auto">
+            The control plane that makes{" "}
+            <span className="text-[hsl(var(--amber))]">agentic AI</span> safe to
+            deploy in banking
+          </h1>
 
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16 animate-fade-in-up" style={{ animationDelay: "200ms" }}>
-          <Link href="/demo" className="btn-primary btn-lg group">
-            Launch Live Demo
-            <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
-          </Link>
-          <a href="#how" className="btn-outline btn-lg">
-            View Architecture
-          </a>
+          {/* Subheadline */}
+          <p className="animate-fade-up opacity-0 delay-3 text-lg md:text-xl text-[hsl(var(--foreground-muted))] max-w-2xl mx-auto mb-10 leading-relaxed">
+            Deterministic policy decisions. Privacy-first data minimisation.
+            Human approvals for high-risk actions. Tamper-evident audit trails.
+          </p>
+
+          {/* CTAs */}
+          <div className="animate-fade-up opacity-0 delay-4 flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
+            <Link href="/demo" className="btn-primary btn-lg group">
+              Launch Live Demo
+              <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
+            </Link>
+            <a href="#how" className="btn-secondary btn-lg">
+              View Architecture
+            </a>
+          </div>
+
+          {/* Trust badges */}
+          <div className="animate-fade-up opacity-0 delay-5 flex flex-wrap items-center justify-center gap-3">
+            {[
+              "TrueLayer Sandbox",
+              "Sovereign or Commercial LLM",
+              "OpenAPI Contract",
+              "Hash-Chained Audit",
+            ].map((badge) => (
+              <span key={badge} className="badge-outline">
+                {badge}
+              </span>
+            ))}
+          </div>
         </div>
 
-        {/* Trust badges */}
-        <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-neutral-500 animate-fade-in-up" style={{ animationDelay: "300ms" }}>
-          <span className="badge-outline">TrueLayer Sandbox</span>
-          <span className="badge-outline">Sovereign or Commercial LLM</span>
-          <span className="badge-outline">OpenAPI Contract</span>
-          <span className="badge-outline">Hash-Chained Audit</span>
+        {/* Governance Flow Visualization */}
+        <div className="mt-20 hidden lg:block animate-fade-up opacity-0 delay-5">
+          <div className="relative max-w-3xl mx-auto">
+            <div className="flex items-center justify-between">
+              {[
+                { icon: Zap, label: "Intercept", color: "amber" },
+                { icon: Shield, label: "Decide", color: "navy" },
+                { icon: Eye, label: "Minimise", color: "teal" },
+                { icon: FileCheck, label: "Prove", color: "amber" },
+              ].map((step, i) => {
+                const Icon = step.icon;
+                return (
+                  <div key={i} className="flex flex-col items-center gap-3">
+                    <div className="governance-node active">
+                      <Icon className="h-5 w-5 text-[hsl(var(--foreground))]" />
+                    </div>
+                    <span className="text-xs font-medium text-[hsl(var(--foreground-muted))]">
+                      {step.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+            {/* Connector lines */}
+            <div className="absolute top-6 left-[60px] right-[60px] h-0.5">
+              <div className="h-full bg-gradient-to-r from-[hsl(var(--amber))] via-[hsl(var(--teal))] to-[hsl(var(--amber))] opacity-30" />
+            </div>
+          </div>
         </div>
-
-        <a href="#problem" className="inline-flex flex-col items-center mt-16 text-neutral-400 hover:text-neutral-600 transition-colors">
-          <ChevronDown className="h-6 w-6 animate-bounce" />
-        </a>
       </div>
     </section>
   );
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   Problem Section
+   ═══════════════════════════════════════════════════════════════ */
 
 function ProblemSection() {
   const problems = [
-    "Disconnected bots increase exposure and reduce control.",
-    "PII leakage risk grows with every agent integration.",
-    "Regulators require accountability and traceability.",
-    "Banks need one control point—not a new chatbot per team.",
+    {
+      icon: Activity,
+      title: "Uncontrolled exposure",
+      description: "Disconnected bots increase attack surface and reduce visibility",
+    },
+    {
+      icon: Fingerprint,
+      title: "PII leakage risk",
+      description: "Sensitive data flows to agents without privacy controls",
+    },
+    {
+      icon: FileCheck,
+      title: "Regulatory pressure",
+      description: "FCA Consumer Duty requires accountability and audit trails",
+    },
+    {
+      icon: Lock,
+      title: "Fragmented control",
+      description: "Banks need one control point—not a new chatbot per team",
+    },
   ];
 
   return (
-    <section id="problem" className="section bg-neutral-50">
-      <div className="max-w-3xl mx-auto">
-        <h2 className="text-3xl md:text-4xl font-semibold text-neutral-900 text-center mb-12">
-          AI sprawl creates systemic risk.
-        </h2>
+    <section id="problem" className="section bg-[hsl(var(--background-subtle))]">
+      <div className="max-w-5xl mx-auto">
+        <div className="text-center mb-16">
+          <h2 className="text-3xl md:text-4xl text-[hsl(var(--foreground))] mb-4">
+            AI sprawl creates systemic risk
+          </h2>
+          <p className="text-[hsl(var(--foreground-muted))] max-w-xl mx-auto">
+            Without governance, every new agent integration compounds your exposure
+          </p>
+        </div>
 
-        <ul className="space-y-4">
-          {problems.map((problem, i) => (
-            <li
-              key={i}
-              className="flex items-start gap-4 p-6 bg-white rounded-2xl border border-neutral-200"
-            >
-              <span className="flex-shrink-0 w-6 h-6 rounded-full bg-neutral-900 text-white text-sm font-medium flex items-center justify-center">
-                {i + 1}
-              </span>
-              <span className="text-neutral-700 text-lg">{problem}</span>
-            </li>
-          ))}
-        </ul>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {problems.map((problem, i) => {
+            const Icon = problem.icon;
+            return (
+              <div
+                key={i}
+                className="card p-5 flex items-start gap-4 animate-fade-up opacity-0"
+                style={{ animationDelay: `${i * 100}ms` }}
+              >
+                <div className="w-10 h-10 rounded-lg bg-[hsl(var(--coral-soft))] flex items-center justify-center flex-shrink-0">
+                  <Icon className="h-5 w-5 text-[hsl(var(--coral))]" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-[hsl(var(--foreground))] mb-1">
+                    {problem.title}
+                  </h3>
+                  <p className="text-sm text-[hsl(var(--foreground-muted))]">
+                    {problem.description}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </section>
   );
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   How It Works Section
+   ═══════════════════════════════════════════════════════════════ */
 
 function HowItWorksSection() {
   const steps = [
@@ -123,115 +270,156 @@ function HowItWorksSection() {
       icon: Zap,
       title: "Intercept",
       subtitle: "Agent Gateway",
-      description: "All agent requests flow through a single control point.",
+      description:
+        "All agent requests flow through a single control point with authentication, validation, and rate limiting.",
+      color: "amber",
     },
     {
       icon: Shield,
       title: "Decide",
       subtitle: "Deterministic PDP",
-      description: "Policy decisions are rule-based, auditable, and testable.",
+      description:
+        "Policy decisions are rule-based, auditable, and testable. No AI in the critical decision path.",
+      color: "navy",
     },
     {
       icon: Eye,
       title: "Minimise",
-      subtitle: "VEIL-lite",
-      description: "Sensitive data is transformed before reaching agents.",
+      subtitle: "VEIL-lite Privacy",
+      description:
+        "Sensitive data is transformed before reaching agents. Redaction, masking, aggregation.",
+      color: "teal",
     },
     {
       icon: FileCheck,
       title: "Prove",
       subtitle: "Audit Ledger",
-      description: "Every action is logged with cryptographic hash chain.",
+      description:
+        "Every action logged with cryptographic hash chain. Tamper-evident, exportable, compliant.",
+      color: "amber",
     },
   ];
 
   return (
     <section id="how" className="section">
       <div className="max-w-5xl mx-auto">
-        <h2 className="text-3xl md:text-4xl font-semibold text-neutral-900 text-center mb-4">
-          How it works
-        </h2>
-        <p className="text-neutral-500 text-center mb-16 max-w-xl mx-auto">
-          A four-step governance loop that wraps every agent interaction.
-        </p>
+        <div className="text-center mb-16">
+          <h2 className="text-3xl md:text-4xl text-[hsl(var(--foreground))] mb-4">
+            Four-step governance loop
+          </h2>
+          <p className="text-[hsl(var(--foreground-muted))] max-w-xl mx-auto">
+            Every agent interaction is intercepted, evaluated, transformed, and logged
+          </p>
+        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {steps.map((step, i) => {
             const Icon = step.icon;
             return (
-              <div key={i} className="feature-card text-center">
-                <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-neutral-100 mb-6">
-                  <Icon className="h-6 w-6 text-neutral-700" />
+              <div
+                key={i}
+                className="feature-card text-center animate-fade-up opacity-0"
+                style={{ animationDelay: `${i * 100}ms` }}
+              >
+                <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-[hsl(var(--background-subtle))] mb-5">
+                  <Icon className="h-6 w-6 text-[hsl(var(--foreground))]" />
                 </div>
-                <div className="text-xs text-neutral-400 uppercase tracking-wider mb-1">
+                <div className="text-xs font-medium text-[hsl(var(--amber))] uppercase tracking-wider mb-2">
                   Step {i + 1}
                 </div>
-                <h3 className="text-xl font-semibold text-neutral-900 mb-1">
+                <h3 className="text-lg font-semibold text-[hsl(var(--foreground))] mb-1">
                   {step.title}
                 </h3>
-                <p className="text-sm text-neutral-500 mb-3">{step.subtitle}</p>
-                <p className="text-sm text-neutral-600">{step.description}</p>
+                <p className="text-sm font-medium text-[hsl(var(--foreground-muted))] mb-3">
+                  {step.subtitle}
+                </p>
+                <p className="text-sm text-[hsl(var(--foreground-muted))] leading-relaxed">
+                  {step.description}
+                </p>
               </div>
             );
           })}
         </div>
 
-        <p className="text-center text-sm text-neutral-500 mt-12 border-t border-neutral-200 pt-8">
-          AI can assist humans—but never has authority.
-        </p>
+        <div className="mt-12 text-center">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[hsl(var(--amber-soft))] border border-[hsl(var(--amber))/20]">
+            <Shield className="h-4 w-4 text-[hsl(var(--amber))]" />
+            <span className="text-sm font-medium text-[hsl(var(--amber))]">
+              AI can assist humans—but never has authority
+            </span>
+          </div>
+        </div>
       </div>
     </section>
   );
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   Journeys Section
+   ═══════════════════════════════════════════════════════════════ */
 
 function JourneysSection() {
   const journeys = [
     {
       title: "Balance Check",
       risk: "LOW",
-      riskColor: "bg-green-100 text-green-700",
+      riskClass: "badge-low",
       outcome: "Auto-allow",
-      description: "Real sandbox data returned immediately.",
+      description: "Read-only, non-sensitive. Real sandbox data returned immediately.",
+      latency: "< 500ms",
     },
     {
       title: "Transactions",
       risk: "MEDIUM",
-      riskColor: "bg-amber-100 text-amber-700",
-      outcome: "Allowed with obligations",
-      description: "VEIL sanitisation removes merchant names and references.",
+      riskClass: "badge-medium",
+      outcome: "Allow with obligations",
+      description: "VEIL sanitisation removes merchant names, descriptions, references.",
+      latency: "< 1s",
     },
     {
       title: "Payment Initiation",
       risk: "HIGH",
-      riskColor: "bg-red-100 text-red-700",
+      riskClass: "badge-high",
       outcome: "Requires HITL",
-      description: "Human approval required. AI generates advisory brief.",
+      description: "Human approval required. AI generates advisory brief for operator.",
+      latency: "Approval wait",
     },
   ];
 
   return (
-    <section id="journeys" className="section bg-neutral-50">
+    <section id="journeys" className="section bg-[hsl(var(--background-subtle))]">
       <div className="max-w-5xl mx-auto">
-        <h2 className="text-3xl md:text-4xl font-semibold text-neutral-900 text-center mb-4">
-          Live Demo Journeys
-        </h2>
-        <p className="text-neutral-500 text-center mb-16 max-w-xl mx-auto">
-          Three risk profiles. Three different governance paths.
-        </p>
+        <div className="text-center mb-16">
+          <h2 className="text-3xl md:text-4xl text-[hsl(var(--foreground))] mb-4">
+            Live demo journeys
+          </h2>
+          <p className="text-[hsl(var(--foreground-muted))] max-w-xl mx-auto">
+            Three risk profiles. Three different governance paths.
+          </p>
+        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
           {journeys.map((journey, i) => (
-            <div key={i} className="feature-card">
-              <span className={`badge ${journey.riskColor} mb-4`}>
-                {journey.risk}
-              </span>
-              <h3 className="text-xl font-semibold text-neutral-900 mb-2">
+            <div
+              key={i}
+              className="card p-6 animate-fade-up opacity-0"
+              style={{ animationDelay: `${i * 100}ms` }}
+            >
+              <div className="flex items-center justify-between mb-4">
+                <span className={journey.riskClass}>{journey.risk}</span>
+                <span className="text-xs text-[hsl(var(--foreground-muted))] font-mono">
+                  {journey.latency}
+                </span>
+              </div>
+              <h3 className="text-lg font-semibold text-[hsl(var(--foreground))] mb-2">
                 {journey.title}
               </h3>
-              <p className="text-sm font-medium text-neutral-700 mb-2">
+              <p className="text-sm font-medium text-[hsl(var(--foreground))] mb-2">
                 {journey.outcome}
               </p>
-              <p className="text-sm text-neutral-500">{journey.description}</p>
+              <p className="text-sm text-[hsl(var(--foreground-muted))] leading-relaxed">
+                {journey.description}
+              </p>
             </div>
           ))}
         </div>
@@ -239,7 +427,7 @@ function JourneysSection() {
         <div className="text-center">
           <Link href="/demo" className="btn-primary btn-lg group">
             Try these journeys
-            <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+            <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
           </Link>
         </div>
       </div>
@@ -247,111 +435,146 @@ function JourneysSection() {
   );
 }
 
-function SovereignSection() {
+/* ═══════════════════════════════════════════════════════════════
+   Deployment Modes Section
+   ═══════════════════════════════════════════════════════════════ */
+
+function DeploymentSection() {
   return (
     <section id="modes" className="section">
       <div className="max-w-5xl mx-auto">
-        <h2 className="text-3xl md:text-4xl font-semibold text-neutral-900 text-center mb-4">
-          Sovereign vs Commercial AI
-        </h2>
-        <p className="text-neutral-500 text-center mb-16 max-w-xl mx-auto">
-          Same governance. Different inference boundary.
-        </p>
+        <div className="text-center mb-16">
+          <h2 className="text-3xl md:text-4xl text-[hsl(var(--foreground))] mb-4">
+            Sovereign or Commercial AI
+          </h2>
+          <p className="text-[hsl(var(--foreground-muted))] max-w-xl mx-auto">
+            Same governance. Different inference boundary.
+          </p>
+        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           {/* Sovereign */}
-          <div className="feature-card">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-purple-100 flex items-center justify-center">
-                <Server className="h-5 w-5 text-purple-700" />
+          <div className="card p-6 animate-fade-up opacity-0 delay-1">
+            <div className="flex items-center gap-4 mb-6">
+              <div className="w-12 h-12 rounded-xl bg-[hsl(168,60%,95%)] dark:bg-[hsl(168,60%,12%)] flex items-center justify-center">
+                <Server className="h-6 w-6 text-[hsl(var(--teal))]" />
               </div>
               <div>
-                <h3 className="font-semibold text-neutral-900">Sovereign Mode</h3>
-                <p className="text-xs text-neutral-500">On-premises inference</p>
+                <h3 className="font-semibold text-[hsl(var(--foreground))]">
+                  Sovereign Mode
+                </h3>
+                <p className="text-sm text-[hsl(var(--foreground-muted))]">
+                  On-premises inference
+                </p>
               </div>
             </div>
             <ul className="space-y-3">
-              <li className="flex items-start gap-2 text-sm text-neutral-600">
-                <CheckCircle2 className="h-4 w-4 text-purple-600 mt-0.5 flex-shrink-0" />
-                Data never leaves your infrastructure
-              </li>
-              <li className="flex items-start gap-2 text-sm text-neutral-600">
-                <CheckCircle2 className="h-4 w-4 text-purple-600 mt-0.5 flex-shrink-0" />
-                Ollama with local models (Llama, Mistral)
-              </li>
-              <li className="flex items-start gap-2 text-sm text-neutral-600">
-                <CheckCircle2 className="h-4 w-4 text-purple-600 mt-0.5 flex-shrink-0" />
-                Full regulatory compliance
-              </li>
+              {[
+                "Data never leaves your infrastructure",
+                "Ollama with local models (Llama, Mistral)",
+                "Full regulatory compliance",
+              ].map((item, i) => (
+                <li
+                  key={i}
+                  className="flex items-start gap-3 text-sm text-[hsl(var(--foreground-muted))]"
+                >
+                  <CheckCircle2 className="h-4 w-4 text-[hsl(var(--teal))] mt-0.5 flex-shrink-0" />
+                  {item}
+                </li>
+              ))}
             </ul>
           </div>
 
           {/* Commercial */}
-          <div className="feature-card">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center">
-                <Cloud className="h-5 w-5 text-blue-700" />
+          <div className="card p-6 animate-fade-up opacity-0 delay-2">
+            <div className="flex items-center gap-4 mb-6">
+              <div className="w-12 h-12 rounded-xl bg-[hsl(var(--amber-soft))] flex items-center justify-center">
+                <Cloud className="h-6 w-6 text-[hsl(var(--amber))]" />
               </div>
               <div>
-                <h3 className="font-semibold text-neutral-900">Commercial Mode</h3>
-                <p className="text-xs text-neutral-500">Cloud inference</p>
+                <h3 className="font-semibold text-[hsl(var(--foreground))]">
+                  Commercial Mode
+                </h3>
+                <p className="text-sm text-[hsl(var(--foreground-muted))]">
+                  Cloud inference
+                </p>
               </div>
             </div>
             <ul className="space-y-3">
-              <li className="flex items-start gap-2 text-sm text-neutral-600">
-                <CheckCircle2 className="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" />
-                OpenAI, Azure OpenAI, Anthropic
-              </li>
-              <li className="flex items-start gap-2 text-sm text-neutral-600">
-                <CheckCircle2 className="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" />
-                No infrastructure to manage
-              </li>
-              <li className="flex items-start gap-2 text-sm text-neutral-600">
-                <CheckCircle2 className="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" />
-                Enterprise SLAs available
-              </li>
+              {[
+                "OpenAI, Azure OpenAI, Anthropic",
+                "No infrastructure to manage",
+                "Enterprise SLAs available",
+              ].map((item, i) => (
+                <li
+                  key={i}
+                  className="flex items-start gap-3 text-sm text-[hsl(var(--foreground-muted))]"
+                >
+                  <CheckCircle2 className="h-4 w-4 text-[hsl(var(--amber))] mt-0.5 flex-shrink-0" />
+                  {item}
+                </li>
+              ))}
             </ul>
           </div>
         </div>
 
-        <p className="text-center text-sm text-neutral-500 mt-12 max-w-lg mx-auto">
-          In both modes, AI only generates advisory briefs. Policy decisions remain deterministic.
-        </p>
+        <div className="mt-8 text-center">
+          <p className="text-sm text-[hsl(var(--foreground-muted))]">
+            In both modes, AI only generates advisory briefs. Policy decisions
+            remain deterministic.
+          </p>
+        </div>
       </div>
     </section>
   );
 }
 
+/* ═══════════════════════════════════════════════════════════════
+   Footer
+   ═══════════════════════════════════════════════════════════════ */
+
 function Footer() {
   return (
-    <footer className="border-t border-neutral-200 py-12 px-6">
+    <footer className="border-t border-[hsl(var(--border))] py-12 px-6">
       <div className="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
-        <div className="flex items-center gap-2">
-          <Shield className="h-5 w-5 text-neutral-400" />
-          <span className="text-sm text-neutral-500">QuantumLayer ATLAS</span>
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-lg bg-[hsl(var(--navy))] dark:bg-[hsl(var(--amber))] flex items-center justify-center">
+            <Shield className="h-4 w-4 text-white dark:text-[hsl(220,50%,7%)]" />
+          </div>
+          <span className="text-sm text-[hsl(var(--foreground-muted))]">
+            QuantumLayer ATLAS
+          </span>
         </div>
 
         <div className="flex items-center gap-6 text-sm">
-          <Link href="/demo" className="text-neutral-600 hover:text-neutral-900 transition-colors">
+          <Link
+            href="/demo"
+            className="text-[hsl(var(--foreground-muted))] hover:text-[hsl(var(--foreground))] transition-colors"
+          >
             Open Demo
           </Link>
           <a
             href="http://localhost:8080/swagger"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-neutral-600 hover:text-neutral-900 transition-colors"
+            className="text-[hsl(var(--foreground-muted))] hover:text-[hsl(var(--foreground))] transition-colors inline-flex items-center gap-1"
           >
-            Docs (OpenAPI)
+            API Docs
+            <ExternalLink className="h-3 w-3" />
           </a>
         </div>
 
-        <p className="text-xs text-neutral-400">
+        <p className="text-xs text-[hsl(var(--foreground-muted))]">
           PoC uses TrueLayer sandbox data
         </p>
       </div>
     </footer>
   );
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   Main Page
+   ═══════════════════════════════════════════════════════════════ */
 
 export default function LandingPage() {
   return (
@@ -362,7 +585,7 @@ export default function LandingPage() {
         <ProblemSection />
         <HowItWorksSection />
         <JourneysSection />
-        <SovereignSection />
+        <DeploymentSection />
       </main>
       <Footer />
     </div>

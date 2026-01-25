@@ -11,37 +11,48 @@ const config: Config = {
     extend: {
       colors: {
         border: "hsl(var(--border))",
-        input: "hsl(var(--input))",
+        input: "hsl(var(--input-border))",
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
+        muted: "hsl(var(--foreground-muted))",
+
+        // ATLAS Design System Colors
+        navy: "hsl(var(--navy))",
+        amber: "hsl(var(--amber))",
+        teal: "hsl(var(--teal))",
+        coral: "hsl(var(--coral))",
+
+        // Surfaces
+        surface: {
+          DEFAULT: "hsl(var(--card))",
+          alt: "hsl(var(--background-subtle))",
+        },
+
+        // Legacy shadcn colors (for compatibility)
         primary: {
-          DEFAULT: "hsl(var(--primary))",
-          foreground: "hsl(var(--primary-foreground))",
+          DEFAULT: "hsl(var(--navy))",
+          foreground: "hsl(0 0% 100%)",
         },
         secondary: {
-          DEFAULT: "hsl(var(--secondary))",
-          foreground: "hsl(var(--secondary-foreground))",
+          DEFAULT: "hsl(var(--background-subtle))",
+          foreground: "hsl(var(--foreground))",
         },
         destructive: {
-          DEFAULT: "hsl(var(--destructive))",
-          foreground: "hsl(var(--destructive-foreground))",
-        },
-        muted: {
-          DEFAULT: "hsl(var(--muted))",
-          foreground: "hsl(var(--muted-foreground))",
+          DEFAULT: "hsl(var(--coral))",
+          foreground: "hsl(0 0% 100%)",
         },
         accent: {
-          DEFAULT: "hsl(var(--accent))",
-          foreground: "hsl(var(--accent-foreground))",
+          DEFAULT: "hsl(var(--amber))",
+          foreground: "hsl(220 50% 7%)",
         },
         popover: {
-          DEFAULT: "hsl(var(--popover))",
-          foreground: "hsl(var(--popover-foreground))",
+          DEFAULT: "hsl(var(--card))",
+          foreground: "hsl(var(--foreground))",
         },
         card: {
           DEFAULT: "hsl(var(--card))",
-          foreground: "hsl(var(--card-foreground))",
+          foreground: "hsl(var(--foreground))",
         },
       },
       borderRadius: {
@@ -50,8 +61,33 @@ const config: Config = {
         sm: "calc(var(--radius) - 4px)",
       },
       fontFamily: {
-        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
-        mono: ["var(--font-mono)", "Consolas", "monospace"],
+        sans: ["Outfit", "system-ui", "sans-serif"],
+        display: ["DM Serif Display", "Georgia", "serif"],
+        mono: ["JetBrains Mono", "Consolas", "monospace"],
+      },
+      animation: {
+        "fadeIn": "fadeIn 0.3s ease-out forwards",
+        "fadeUp": "fadeUp 0.5s ease-out forwards",
+        "slideLeft": "slideInLeft 0.4s ease-out forwards",
+        "scaleIn": "scaleIn 0.3s ease-out forwards",
+      },
+      keyframes: {
+        fadeIn: {
+          from: { opacity: "0" },
+          to: { opacity: "1" },
+        },
+        fadeUp: {
+          from: { opacity: "0", transform: "translateY(16px)" },
+          to: { opacity: "1", transform: "translateY(0)" },
+        },
+        slideInLeft: {
+          from: { opacity: "0", transform: "translateX(-20px)" },
+          to: { opacity: "1", transform: "translateX(0)" },
+        },
+        scaleIn: {
+          from: { opacity: "0", transform: "scale(0.95)" },
+          to: { opacity: "1", transform: "scale(1)" },
+        },
       },
     },
   },

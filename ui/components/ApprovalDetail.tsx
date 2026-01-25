@@ -77,18 +77,18 @@ export function ApprovalDetail({
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-16">
-        <Loader2 className="h-6 w-6 animate-spin text-neutral-400" />
+        <Loader2 className="h-6 w-6 animate-spin text-muted" />
       </div>
     );
   }
 
   if (isError) {
     return (
-      <div className="p-5 bg-red-50 border border-red-200 rounded-xl">
-        <p className="text-sm text-red-700 font-medium">
+      <div className="p-5 bg-coral/10 border border-coral/20 rounded-xl">
+        <p className="text-sm text-coral font-medium">
           Failed to load details
         </p>
-        <p className="text-sm text-red-600 mt-1">
+        <p className="text-sm text-coral/80 mt-1">
           {error instanceof Error ? error.message : "Unknown error"}
         </p>
       </div>
@@ -105,45 +105,45 @@ export function ApprovalDetail({
       {/* Header */}
       <div>
         <div className="flex items-center gap-3 mb-3">
-          <h3 className="text-xl font-semibold text-neutral-900">{details.action}</h3>
+          <h3 className="text-xl font-semibold text-foreground font-display">{details.action}</h3>
           <span
             className={`badge border ${getRiskColor(details.risk_level)}`}
           >
             {details.risk_level} Risk
           </span>
         </div>
-        <div className="flex items-center gap-2 text-sm text-neutral-500">
-          <code className="font-mono bg-neutral-100 text-neutral-700 px-3 py-1 rounded-lg text-xs">
+        <div className="flex items-center gap-2 text-sm text-muted">
+          <code className="font-mono bg-surface-alt text-foreground px-3 py-1 rounded-lg text-xs">
             {truncateCorrelationId(correlationId)}
           </code>
           <button
             onClick={copyCorrelationId}
-            className="p-1.5 hover:bg-neutral-100 rounded-lg transition-colors"
+            className="p-1.5 hover:bg-surface-alt rounded-lg transition-colors"
           >
-            <Copy className="h-4 w-4 text-neutral-400" />
+            <Copy className="h-4 w-4 text-muted" />
           </button>
-          {copied && <span className="text-xs text-green-600">Copied!</span>}
+          {copied && <span className="text-xs text-teal">Copied!</span>}
         </div>
       </div>
 
       {/* Request Details */}
-      <div className="bg-neutral-50 rounded-xl p-5 space-y-4">
+      <div className="bg-surface-alt rounded-xl p-5 space-y-4">
         <div className="grid grid-cols-2 gap-5 text-sm">
           <div>
-            <p className="text-neutral-500 mb-1">Agent</p>
-            <p className="font-medium text-neutral-900">{details.agent_id}</p>
+            <p className="text-muted mb-1">Agent</p>
+            <p className="font-medium text-foreground">{details.agent_id}</p>
           </div>
           <div>
-            <p className="text-neutral-500 mb-1">Customer</p>
-            <p className="font-medium text-neutral-900">{details.customer_ref}</p>
+            <p className="text-muted mb-1">Customer</p>
+            <p className="font-medium text-foreground">{details.customer_ref}</p>
           </div>
           <div>
-            <p className="text-neutral-500 mb-1">Created</p>
-            <p className="font-medium text-neutral-900">{formatTimestamp(details.created_at)}</p>
+            <p className="text-muted mb-1">Created</p>
+            <p className="font-medium text-foreground">{formatTimestamp(details.created_at)}</p>
           </div>
           <div>
-            <p className="text-neutral-500 mb-1">Expires</p>
-            <p className="font-medium text-neutral-900 flex items-center gap-1.5">
+            <p className="text-muted mb-1">Expires</p>
+            <p className="font-medium text-foreground flex items-center gap-1.5">
               <Clock className="h-3.5 w-3.5" />
               {details.expires_at
                 ? formatTimestamp(details.expires_at)
@@ -152,9 +152,9 @@ export function ApprovalDetail({
           </div>
         </div>
         {details.params && (
-          <div className="border-t border-neutral-200 pt-4">
-            <p className="text-sm text-neutral-500 mb-2">Parameters</p>
-            <div className="text-sm font-medium text-neutral-900 space-y-1">
+          <div className="border-t border-border pt-4">
+            <p className="text-sm text-muted mb-2">Parameters</p>
+            <div className="text-sm font-medium text-foreground space-y-1">
               {details.params.amount_gbp && (
                 <p>
                   Amount: {details.params.currency || "GBP"}{" "}
@@ -173,17 +173,17 @@ export function ApprovalDetail({
       {/* Risk Factors */}
       {details.risk_factors && details.risk_factors.length > 0 && (
         <div>
-          <h4 className="text-sm font-medium text-neutral-700 mb-3 flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 text-amber-500" />
+          <h4 className="text-sm font-medium text-foreground mb-3 flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 text-amber" />
             Risk Factors
           </h4>
           <ul className="space-y-2">
             {details.risk_factors.map((factor, i) => (
               <li
                 key={i}
-                className="text-sm text-neutral-600 flex items-start gap-2"
+                className="text-sm text-muted flex items-start gap-2"
               >
-                <span className="text-amber-500 mt-1">•</span>
+                <span className="text-amber mt-1">•</span>
                 {factor}
               </li>
             ))}
@@ -193,21 +193,21 @@ export function ApprovalDetail({
 
       {/* AI Brief (Advisory Only) */}
       {details.ai_brief && (
-        <div className="border border-purple-200 bg-purple-50 rounded-xl p-5">
+        <div className="border border-purple-500/20 bg-purple-500/5 dark:bg-purple-500/10 rounded-xl p-5">
           <div className="flex items-center justify-between mb-4">
-            <h4 className="text-sm font-medium text-purple-900 flex items-center gap-2">
+            <h4 className="text-sm font-medium text-purple-700 dark:text-purple-400 flex items-center gap-2">
               <Cpu className="h-4 w-4" />
               AI Brief (Advisory Only)
             </h4>
             {details.ai_brief_meta && (
-              <div className="text-xs text-purple-600">
+              <div className="text-xs text-purple-600 dark:text-purple-400">
                 {getProviderLabel(details.ai_brief_meta.provider)} •{" "}
                 {details.ai_brief_meta.model} •{" "}
                 {details.ai_brief_meta.latency_ms}ms
               </div>
             )}
           </div>
-          <p className="text-sm text-purple-800 whitespace-pre-wrap leading-relaxed">
+          <p className="text-sm text-purple-800 dark:text-purple-300 whitespace-pre-wrap leading-relaxed">
             {details.ai_brief}
           </p>
           <p className="text-xs text-purple-500 mt-4 italic">
@@ -219,8 +219,8 @@ export function ApprovalDetail({
 
       {/* Decision Form */}
       {isPending && !isDecided && (
-        <div className="border-t border-neutral-100 pt-6">
-          <h4 className="text-sm font-medium text-neutral-700 mb-4">
+        <div className="border-t border-border pt-6">
+          <h4 className="text-sm font-medium text-foreground mb-4">
             Make Decision
           </h4>
           <div className="space-y-4">
@@ -249,7 +249,7 @@ export function ApprovalDetail({
               <button
                 onClick={() => mutation.mutate("APPROVE")}
                 disabled={mutation.isPending || !humanId}
-                className="flex-1 h-12 rounded-full bg-green-600 text-white font-medium hover:bg-green-700 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                className="flex-1 h-12 rounded-full bg-teal text-white font-medium hover:bg-teal/90 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 {mutation.isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -261,7 +261,7 @@ export function ApprovalDetail({
               <button
                 onClick={() => mutation.mutate("REJECT")}
                 disabled={mutation.isPending || !humanId}
-                className="flex-1 h-12 rounded-full bg-red-600 text-white font-medium hover:bg-red-700 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                className="flex-1 h-12 rounded-full bg-coral text-white font-medium hover:bg-coral/90 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 {mutation.isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -280,21 +280,21 @@ export function ApprovalDetail({
         <div
           className={`rounded-xl p-5 ${
             details.human_decision.decision === "APPROVE"
-              ? "bg-green-50 border border-green-200"
-              : "bg-red-50 border border-red-200"
+              ? "bg-teal/10 border border-teal/20"
+              : "bg-coral/10 border border-coral/20"
           }`}
         >
           <div className="flex items-center gap-2 mb-2">
             {details.human_decision.decision === "APPROVE" ? (
-              <CheckCircle2 className="h-5 w-5 text-green-600" />
+              <CheckCircle2 className="h-5 w-5 text-teal" />
             ) : (
-              <XCircle className="h-5 w-5 text-red-600" />
+              <XCircle className="h-5 w-5 text-coral" />
             )}
             <span
               className={`font-medium ${
                 details.human_decision.decision === "APPROVE"
-                  ? "text-green-700"
-                  : "text-red-700"
+                  ? "text-teal"
+                  : "text-coral"
               }`}
             >
               {details.human_decision.decision === "APPROVE"
@@ -302,12 +302,12 @@ export function ApprovalDetail({
                 : "Rejected"}
             </span>
           </div>
-          <p className="text-sm text-neutral-600">
+          <p className="text-sm text-muted">
             By {details.human_decision.human_id} at{" "}
             {formatTimestamp(details.human_decision.timestamp)}
           </p>
           {details.human_decision.reason && (
-            <p className="text-sm text-neutral-500 mt-2">
+            <p className="text-sm text-muted/80 mt-2">
               Reason: {details.human_decision.reason}
             </p>
           )}
@@ -316,10 +316,10 @@ export function ApprovalDetail({
 
       {/* Result */}
       {details.result && (
-        <div className="border-t border-neutral-100 pt-5">
+        <div className="border-t border-border pt-5">
           <button
             onClick={() => setShowRawResult(!showRawResult)}
-            className="text-sm font-medium text-neutral-700 mb-3 flex items-center gap-2 hover:text-neutral-900 transition-colors"
+            className="text-sm font-medium text-foreground mb-3 flex items-center gap-2 hover:text-muted transition-colors"
           >
             Result
             {showRawResult ? (
@@ -337,10 +337,10 @@ export function ApprovalDetail({
       )}
 
       {/* View Audit Link */}
-      <div className="border-t border-neutral-100 pt-5">
+      <div className="border-t border-border pt-5">
         <Link
           href={`/demo/audit?correlation_id=${correlationId}`}
-          className="text-sm text-neutral-600 hover:text-neutral-900 transition-colors"
+          className="text-sm text-muted hover:text-foreground transition-colors"
         >
           View full audit trail →
         </Link>
@@ -348,9 +348,9 @@ export function ApprovalDetail({
 
       {/* Mutation Error */}
       {mutation.isError && (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-4">
-          <p className="text-sm text-red-700 font-medium">Decision failed</p>
-          <p className="text-sm text-red-600 mt-1">
+        <div className="bg-coral/10 border border-coral/20 rounded-xl p-4">
+          <p className="text-sm text-coral font-medium">Decision failed</p>
+          <p className="text-sm text-coral/80 mt-1">
             {mutation.error instanceof Error
               ? mutation.error.message
               : "Unknown error"}

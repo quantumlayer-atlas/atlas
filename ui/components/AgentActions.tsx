@@ -22,6 +22,7 @@ import {
   AlertTriangle,
   ChevronDown,
   ChevronUp,
+  Check,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -84,56 +85,40 @@ export function AgentActions({ onResponse }: AgentActionsProps) {
 
     if (response.result.type === "BALANCE") {
       return (
-        <div className="space-y-1">
-          <p className="text-3xl font-semibold text-neutral-900">
+        <div className="flex items-baseline gap-2">
+          <span className="text-2xl font-semibold text-foreground">
             {data.currency as string} {(data.available as number)?.toFixed(2)}
-          </p>
-          <p className="text-sm text-neutral-500">Available Balance</p>
-          {data.current !== data.available && (
-            <p className="text-xs text-neutral-400">
-              Current: {data.currency as string} {(data.current as number)?.toFixed(2)}
-            </p>
-          )}
+          </span>
+          <span className="text-sm text-muted">available</span>
         </div>
       );
     }
 
     if (response.result.type === "TRANSACTIONS_SUMMARY") {
       return (
-        <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-6">
-            <div>
-              <p className="text-3xl font-semibold text-neutral-900">{data.total_count as number}</p>
-              <p className="text-sm text-neutral-500">Transactions</p>
-            </div>
-            <div>
-              <p className="text-xl font-medium text-neutral-700">
-                {(data.categories as string[])?.length || 0} categories
-              </p>
-              <p className="text-sm text-neutral-500">Identified</p>
-            </div>
+        <div className="space-y-2">
+          <div className="flex items-baseline gap-2">
+            <span className="text-2xl font-semibold text-foreground">{data.total_count as number}</span>
+            <span className="text-sm text-muted">transactions</span>
           </div>
           {(data.categories as string[])?.length > 0 && (
-            <div className="flex flex-wrap gap-2 mt-3">
-              {(data.categories as string[]).slice(0, 5).map((cat) => (
-                <span
-                  key={cat}
-                  className="badge-secondary"
-                >
+            <div className="flex flex-wrap gap-1.5">
+              {(data.categories as string[]).slice(0, 4).map((cat) => (
+                <span key={cat} className="badge-secondary text-xs">
                   {cat}
                 </span>
               ))}
-              {(data.categories as string[]).length > 5 && (
-                <span className="text-xs text-neutral-400">
-                  +{(data.categories as string[]).length - 5} more
+              {(data.categories as string[]).length > 4 && (
+                <span className="text-xs text-muted">
+                  +{(data.categories as string[]).length - 4}
                 </span>
               )}
             </div>
           )}
           {(data.veil_applied as boolean) && (
-            <p className="text-xs text-amber-600 flex items-center gap-1.5 mt-2">
-              <AlertTriangle className="h-3.5 w-3.5" />
-              VEIL sanitisation applied
+            <p className="text-xs text-amber flex items-center gap-1.5">
+              <AlertTriangle className="h-3 w-3" />
+              VEIL applied
             </p>
           )}
         </div>
@@ -141,81 +126,80 @@ export function AgentActions({ onResponse }: AgentActionsProps) {
     }
 
     return (
-      <pre className="json-viewer max-h-32">
+      <pre className="json-viewer max-h-24 text-xs">
         {JSON.stringify(data, null, 2)}
       </pre>
     );
   };
 
   return (
-    <div className="space-y-6">
-      {/* Customer Reference Input */}
+    <div className="space-y-4">
+      {/* Customer Context */}
       <div className="card">
-        <div className="card-header pb-4">
-          <h3 className="card-title">Customer Context</h3>
+        <div className="p-4 border-b border-border">
+          <h3 className="text-sm font-medium text-foreground">Customer Context</h3>
         </div>
-        <div className="card-content">
-          <div className="flex gap-4">
+        <div className="p-4">
+          <div className="flex gap-3">
             <div className="flex-1">
-              <label className="label mb-2 block">Customer Reference</label>
+              <label className="text-xs text-muted mb-1.5 block">Customer Reference</label>
               <input
                 type="text"
                 value={customerRef}
                 onChange={(e) => handleCustomerRefChange(e.target.value)}
-                className="input"
+                className="input h-9 text-sm"
                 placeholder="cust_demo_001"
               />
             </div>
             <div className="flex items-end">
               <button
                 onClick={openTrueLayerAuth}
-                className="btn-outline"
+                className="btn-outline h-9 text-sm"
               >
-                <Building2 className="mr-2 h-4 w-4" />
+                <Building2 className="h-3.5 w-3.5 mr-1.5" />
                 Connect Bank
-                <ExternalLink className="ml-2 h-3 w-3" />
               </button>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Action Buttons */}
+      {/* Agent Actions */}
       <div className="card">
-        <div className="card-header pb-4">
-          <h3 className="card-title">Agent Actions</h3>
-          <p className="card-description">
-            Simulate agent requests with different risk levels
+        <div className="p-4 border-b border-border">
+          <h3 className="text-sm font-medium text-foreground">Agent Actions</h3>
+          <p className="text-xs text-muted mt-0.5">
+            Simulate requests with different risk levels
           </p>
         </div>
-        <div className="card-content">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="p-4">
+          <div className="grid grid-cols-3 gap-3">
             <button
               onClick={() => runAction("BALANCE_CHECK")}
               disabled={mutation.isPending}
-              className="group relative bg-white border border-neutral-200 rounded-2xl p-6 hover:border-neutral-300 hover:shadow-md transition-all text-center"
+              className="group flex flex-col items-center p-4 rounded-xl border border-border hover:border-teal/40 hover:bg-teal/5 transition-all"
             >
               {mutation.isPending ? (
-                <Loader2 className="h-6 w-6 animate-spin mx-auto text-neutral-400" />
+                <Loader2 className="h-5 w-5 animate-spin text-muted" />
               ) : (
-                <Wallet className="h-6 w-6 mx-auto text-neutral-600 group-hover:text-neutral-900 transition-colors" />
+                <Wallet className="h-5 w-5 text-muted group-hover:text-teal transition-colors" />
               )}
-              <p className="font-medium text-neutral-900 mt-3">Balance Check</p>
-              <span className="badge-success mt-2">LOW</span>
+              <span className="text-sm font-medium text-foreground mt-2">Balance</span>
+              <span className="badge-low text-[10px] mt-1.5">LOW</span>
             </button>
 
             <button
               onClick={() => runAction("TRANSACTIONS", { days: 30 })}
               disabled={mutation.isPending}
-              className="group relative bg-white border border-neutral-200 rounded-2xl p-6 hover:border-neutral-300 hover:shadow-md transition-all text-center"
+              className="group flex flex-col items-center p-4 rounded-xl border border-border hover:border-amber/40 hover:bg-amber/5 transition-all"
             >
               {mutation.isPending ? (
-                <Loader2 className="h-6 w-6 animate-spin mx-auto text-neutral-400" />
+                <Loader2 className="h-5 w-5 animate-spin text-muted" />
               ) : (
-                <Receipt className="h-6 w-6 mx-auto text-neutral-600 group-hover:text-neutral-900 transition-colors" />
+                <Receipt className="h-5 w-5 text-muted group-hover:text-amber transition-colors" />
               )}
-              <p className="font-medium text-neutral-900 mt-3">Transactions</p>
-              <span className="badge-warning mt-2">MEDIUM</span>
+              <span className="text-sm font-medium text-foreground mt-2">Transactions</span>
+              <span className="badge-medium text-[10px] mt-1.5">MEDIUM</span>
             </button>
 
             <button
@@ -227,15 +211,15 @@ export function AgentActions({ onResponse }: AgentActionsProps) {
                 })
               }
               disabled={mutation.isPending}
-              className="group relative bg-amber-50 border border-amber-200 rounded-2xl p-6 hover:border-amber-300 hover:shadow-md transition-all text-center"
+              className="group flex flex-col items-center p-4 rounded-xl border border-coral/30 bg-coral/5 hover:border-coral/50 hover:bg-coral/10 transition-all"
             >
               {mutation.isPending ? (
-                <Loader2 className="h-6 w-6 animate-spin mx-auto text-amber-400" />
+                <Loader2 className="h-5 w-5 animate-spin text-coral/60" />
               ) : (
-                <Send className="h-6 w-6 mx-auto text-amber-600 group-hover:text-amber-700 transition-colors" />
+                <Send className="h-5 w-5 text-coral group-hover:text-coral/80 transition-colors" />
               )}
-              <p className="font-medium text-amber-900 mt-3">Initiate Payment</p>
-              <span className="badge-destructive mt-2">HIGH • HITL</span>
+              <span className="text-sm font-medium text-coral mt-2">Payment</span>
+              <span className="badge-high text-[10px] mt-1.5">HIGH</span>
             </button>
           </div>
         </div>
@@ -243,37 +227,33 @@ export function AgentActions({ onResponse }: AgentActionsProps) {
 
       {/* Last Response */}
       {lastResponse && (
-        <div className="card animate-fade-in">
-          <div className="card-header pb-4">
-            <div className="flex items-center justify-between">
-              <h3 className="card-title">Last Response</h3>
-              <span
-                className={`badge ${getStatusColor(lastResponse.status)}`}
-              >
-                {lastResponse.status}
-              </span>
-            </div>
+        <div className="card animate-fadeIn">
+          <div className="p-4 border-b border-border flex items-center justify-between">
+            <h3 className="text-sm font-medium text-foreground">Response</h3>
+            <span className={`badge text-xs ${getStatusColor(lastResponse.status)}`}>
+              {lastResponse.status.replace(/_/g, " ")}
+            </span>
           </div>
-          <div className="card-content space-y-5">
+          <div className="p-4 space-y-4">
             {/* Correlation ID */}
-            <div className="flex items-center gap-3">
-              <span className="text-sm text-neutral-500">Correlation ID:</span>
-              <code className="text-sm font-mono bg-neutral-100 text-neutral-700 px-3 py-1 rounded-lg">
+            <div className="flex items-center gap-2 text-xs">
+              <span className="text-muted">ID:</span>
+              <code className="font-mono bg-surface-alt text-foreground px-2 py-0.5 rounded">
                 {truncateCorrelationId(lastResponse.correlation_id)}
               </code>
               <button
                 onClick={copyCorrelationId}
-                className="p-1.5 hover:bg-neutral-100 rounded-lg transition-colors"
-                title="Copy full ID"
+                className="p-1 hover:bg-surface-alt rounded transition-colors"
               >
-                <Copy className="h-4 w-4 text-neutral-400" />
+                {copied ? (
+                  <Check className="h-3 w-3 text-teal" />
+                ) : (
+                  <Copy className="h-3 w-3 text-muted" />
+                )}
               </button>
-              {copied && (
-                <span className="text-xs text-green-600">Copied!</span>
-              )}
               <Link
                 href={`/demo/audit?correlation_id=${lastResponse.correlation_id}`}
-                className="text-xs text-neutral-600 hover:text-neutral-900 ml-2 transition-colors"
+                className="text-muted hover:text-foreground ml-auto"
               >
                 View Audit →
               </Link>
@@ -281,93 +261,59 @@ export function AgentActions({ onResponse }: AgentActionsProps) {
 
             {/* Decision Summary */}
             {lastResponse.decision && (
-              <div className="flex flex-wrap gap-3">
-                <div
-                  className={`badge border ${getRiskColor(
-                    lastResponse.decision.risk
-                  )}`}
-                >
-                  {lastResponse.decision.risk} Risk
-                </div>
-                <div
-                  className={`badge-secondary ${getOutcomeColor(
-                    lastResponse.decision.policy_outcome
-                  )}`}
-                >
+              <div className="flex flex-wrap items-center gap-2">
+                <span className={`badge border text-xs ${getRiskColor(lastResponse.decision.risk)}`}>
+                  {lastResponse.decision.risk}
+                </span>
+                <span className={`badge-secondary text-xs ${getOutcomeColor(lastResponse.decision.policy_outcome)}`}>
                   {lastResponse.decision.policy_outcome}
-                </div>
+                </span>
                 {lastResponse.decision.obligations?.map((ob) => (
-                  <div key={ob} className="badge-warning">
+                  <span key={ob} className="badge-amber text-xs">
                     {ob}
-                  </div>
+                  </span>
                 ))}
               </div>
             )}
 
-            {/* Reason */}
-            {lastResponse.decision?.reason && (
-              <p className="text-sm text-neutral-600 bg-neutral-50 p-4 rounded-xl">
-                {lastResponse.decision.reason}
-              </p>
-            )}
-
             {/* Result */}
             {lastResponse.result && (
-              <div className="border-t border-neutral-100 pt-5">
-                <p className="text-xs font-medium text-neutral-500 mb-3 uppercase tracking-wider">
-                  Result
-                </p>
+              <div className="pt-3 border-t border-border">
                 {formatResult(lastResponse)}
               </div>
             )}
 
-            {/* Pending Approval Link */}
-            {lastResponse.status === "PENDING_HUMAN_APPROVAL" &&
-              lastResponse.next?.human_approval_url && (
-                <div className="border-t border-neutral-100 pt-5">
-                  <Link
-                    href="/demo/approvals"
-                    className="btn-primary w-full group"
-                  >
-                    Go to Approvals
-                    <ExternalLink className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
-                  </Link>
-                </div>
-              )}
+            {/* Pending Approval */}
+            {lastResponse.status === "PENDING_HUMAN_APPROVAL" && (
+              <Link
+                href="/demo/approvals"
+                className="btn-primary w-full h-9 text-sm"
+              >
+                Go to Approvals
+                <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
+              </Link>
+            )}
 
-            {/* Raw Response Toggle */}
+            {/* Toggle Raw */}
             <button
               onClick={() => setShowRawResponse(!showRawResponse)}
-              className="text-xs text-neutral-500 hover:text-neutral-700 flex items-center gap-1 transition-colors"
+              className="text-xs text-muted hover:text-foreground flex items-center gap-1"
             >
-              {showRawResponse ? (
-                <>
-                  <ChevronUp className="h-3 w-3" />
-                  Hide raw response
-                </>
-              ) : (
-                <>
-                  <ChevronDown className="h-3 w-3" />
-                  Show raw response
-                </>
-              )}
+              {showRawResponse ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+              {showRawResponse ? "Hide" : "Show"} raw
             </button>
 
             {showRawResponse && (
-              <pre className="json-viewer max-h-48 text-xs">
+              <pre className="json-viewer max-h-40 text-xs">
                 {JSON.stringify(lastResponse, null, 2)}
               </pre>
             )}
 
             {/* Error */}
             {lastResponse.error && (
-              <div className="bg-red-50 border border-red-200 rounded-xl p-4">
-                <p className="text-sm text-red-700 font-medium">
-                  {lastResponse.error.code}
-                </p>
-                <p className="text-sm text-red-600">
-                  {lastResponse.error.message}
-                </p>
+              <div className="bg-coral/10 border border-coral/20 rounded-lg p-3">
+                <p className="text-xs text-coral font-medium">{lastResponse.error.code}</p>
+                <p className="text-xs text-coral/80">{lastResponse.error.message}</p>
               </div>
             )}
           </div>
@@ -376,12 +322,10 @@ export function AgentActions({ onResponse }: AgentActionsProps) {
 
       {/* Mutation Error */}
       {mutation.isError && (
-        <div className="bg-red-50 border border-red-200 rounded-2xl p-5 animate-fade-in">
-          <p className="text-sm text-red-700 font-medium">Request Failed</p>
-          <p className="text-sm text-red-600 mt-1">
-            {mutation.error instanceof Error
-              ? mutation.error.message
-              : "An error occurred"}
+        <div className="bg-coral/10 border border-coral/20 rounded-xl p-4">
+          <p className="text-sm text-coral font-medium">Request Failed</p>
+          <p className="text-xs text-coral/80 mt-1">
+            {mutation.error instanceof Error ? mutation.error.message : "An error occurred"}
           </p>
         </div>
       )}

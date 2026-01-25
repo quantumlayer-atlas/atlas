@@ -49,10 +49,10 @@ export default function ConnectPage() {
     <div className="space-y-6 max-w-2xl">
       {/* Page Header */}
       <div>
-        <h1 className="text-2xl font-semibold text-neutral-900">
+        <h1 className="text-2xl font-semibold text-foreground font-display">
           Bank Connection
         </h1>
-        <p className="text-neutral-500 mt-1">
+        <p className="text-muted mt-1">
           Connect to TrueLayer sandbox for Open Banking data
         </p>
       </div>
@@ -61,8 +61,8 @@ export default function ConnectPage() {
       <div className="card">
         <div className="card-header">
           <div className="flex items-center gap-4">
-            <div className="h-12 w-12 rounded-2xl bg-blue-100 flex items-center justify-center">
-              <Building2 className="h-6 w-6 text-blue-700" />
+            <div className="h-12 w-12 rounded-2xl bg-blue-500/10 dark:bg-blue-500/20 flex items-center justify-center">
+              <Building2 className="h-6 w-6 text-blue-600 dark:text-blue-400" />
             </div>
             <div>
               <h2 className="card-title">TrueLayer Sandbox</h2>
@@ -75,19 +75,19 @@ export default function ConnectPage() {
         <div className="card-content">
           <div className="space-y-4">
             <div className="flex items-center gap-4">
-              <Shield className="h-5 w-5 text-neutral-400" />
+              <Shield className="h-5 w-5 text-muted" />
               <div>
-                <p className="text-sm font-medium text-neutral-900">Sandbox Environment</p>
-                <p className="text-xs text-neutral-500">
+                <p className="text-sm font-medium text-foreground">Sandbox Environment</p>
+                <p className="text-xs text-muted">
                   Test data only—no real bank accounts connected
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <Key className="h-5 w-5 text-neutral-400" />
+              <Key className="h-5 w-5 text-muted" />
               <div>
-                <p className="text-sm font-medium text-neutral-900">Demo Credentials</p>
-                <p className="text-xs text-neutral-500">
+                <p className="text-sm font-medium text-foreground">Demo Credentials</p>
+                <p className="text-xs text-muted">
                   Use sandbox test credentials during OAuth flow
                 </p>
               </div>
@@ -111,7 +111,7 @@ export default function ConnectPage() {
               className="input"
               placeholder="cust_demo_001"
             />
-            <p className="text-xs text-neutral-500 mt-2">
+            <p className="text-xs text-muted mt-2">
               This identifier links the bank connection to a customer
             </p>
           </div>
@@ -137,24 +137,24 @@ export default function ConnectPage() {
         <div className="card-content">
           {isLoading ? (
             <div className="flex items-center justify-center py-12">
-              <Loader2 className="h-6 w-6 animate-spin text-neutral-400" />
+              <Loader2 className="h-6 w-6 animate-spin text-muted" />
             </div>
           ) : isError ? (
-            <div className="bg-red-50 border border-red-200 rounded-xl p-4">
-              <p className="text-sm text-red-700 font-medium">
+            <div className="bg-coral/10 border border-coral/20 rounded-xl p-4">
+              <p className="text-sm text-coral font-medium">
                 Failed to check status
               </p>
-              <p className="text-sm text-red-600">
+              <p className="text-sm text-coral/80">
                 {error instanceof Error ? error.message : "Unknown error"}
               </p>
             </div>
           ) : isConnected ? (
             <div className="space-y-5">
-              <div className="flex items-center gap-4 p-4 bg-green-50 border border-green-200 rounded-xl">
-                <CheckCircle2 className="h-6 w-6 text-green-600" />
+              <div className="flex items-center gap-4 p-4 bg-teal/10 border border-teal/20 rounded-xl">
+                <CheckCircle2 className="h-6 w-6 text-teal" />
                 <div>
-                  <p className="font-medium text-green-900">Connected</p>
-                  <p className="text-sm text-green-700">
+                  <p className="font-medium text-teal">Connected</p>
+                  <p className="text-sm text-teal/80">
                     Bank account linked to {customerRef}
                   </p>
                 </div>
@@ -163,16 +163,16 @@ export default function ConnectPage() {
               <div className="grid grid-cols-2 gap-4 text-sm">
                 {data.connected_at && (
                   <div>
-                    <p className="text-neutral-500 mb-1">Connected At</p>
-                    <p className="font-medium text-neutral-900">
+                    <p className="text-muted mb-1">Connected At</p>
+                    <p className="font-medium text-foreground">
                       {formatTimestamp(data.connected_at)}
                     </p>
                   </div>
                 )}
                 {data.expires_at && (
                   <div>
-                    <p className="text-neutral-500 mb-1">Expires At</p>
-                    <p className="font-medium text-neutral-900 flex items-center gap-1.5">
+                    <p className="text-muted mb-1">Expires At</p>
+                    <p className="font-medium text-foreground flex items-center gap-1.5">
                       <Clock className="h-3.5 w-3.5" />
                       {formatTimestamp(data.expires_at)}
                     </p>
@@ -182,7 +182,7 @@ export default function ConnectPage() {
 
               {data.scopes && data.scopes.length > 0 && (
                 <div>
-                  <p className="text-sm text-neutral-500 mb-2">Granted Scopes</p>
+                  <p className="text-sm text-muted mb-2">Granted Scopes</p>
                   <div className="flex flex-wrap gap-2">
                     {data.scopes.map((scope) => (
                       <span
@@ -206,11 +206,11 @@ export default function ConnectPage() {
             </div>
           ) : (
             <div className="space-y-5">
-              <div className="flex items-center gap-4 p-4 bg-neutral-100 rounded-xl">
-                <XCircle className="h-6 w-6 text-neutral-400" />
+              <div className="flex items-center gap-4 p-4 bg-surface-alt rounded-xl">
+                <XCircle className="h-6 w-6 text-muted" />
                 <div>
-                  <p className="font-medium text-neutral-900">Not Connected</p>
-                  <p className="text-sm text-neutral-600">
+                  <p className="font-medium text-foreground">Not Connected</p>
+                  <p className="text-sm text-muted">
                     Connect a sandbox bank account to enable demo
                   </p>
                 </div>
@@ -230,27 +230,27 @@ export default function ConnectPage() {
       </div>
 
       {/* Sandbox Notes */}
-      <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5">
-        <h4 className="font-medium text-amber-900 mb-3">Sandbox Test Flow</h4>
-        <ol className="text-sm text-amber-800 space-y-2">
+      <div className="bg-amber/10 dark:bg-amber/20 border border-amber/20 rounded-2xl p-5">
+        <h4 className="font-medium text-amber mb-3">Sandbox Test Flow</h4>
+        <ol className="text-sm text-amber/90 space-y-2">
           <li className="flex gap-3">
-            <span className="flex-shrink-0 w-5 h-5 rounded-full bg-amber-200 text-amber-800 text-xs font-medium flex items-center justify-center">1</span>
+            <span className="flex-shrink-0 w-5 h-5 rounded-full bg-amber/30 text-amber text-xs font-medium flex items-center justify-center">1</span>
             <span>Click &ldquo;Connect Bank Account&rdquo; to open TrueLayer</span>
           </li>
           <li className="flex gap-3">
-            <span className="flex-shrink-0 w-5 h-5 rounded-full bg-amber-200 text-amber-800 text-xs font-medium flex items-center justify-center">2</span>
+            <span className="flex-shrink-0 w-5 h-5 rounded-full bg-amber/30 text-amber text-xs font-medium flex items-center justify-center">2</span>
             <span>Select a sandbox bank (e.g., &ldquo;Mock UK Bank&rdquo;)</span>
           </li>
           <li className="flex gap-3">
-            <span className="flex-shrink-0 w-5 h-5 rounded-full bg-amber-200 text-amber-800 text-xs font-medium flex items-center justify-center">3</span>
-            <span>Use test credentials: username <code className="bg-amber-100 px-1.5 py-0.5 rounded">john</code>, password <code className="bg-amber-100 px-1.5 py-0.5 rounded">doe</code></span>
+            <span className="flex-shrink-0 w-5 h-5 rounded-full bg-amber/30 text-amber text-xs font-medium flex items-center justify-center">3</span>
+            <span>Use test credentials: username <code className="bg-amber/20 px-1.5 py-0.5 rounded">john</code>, password <code className="bg-amber/20 px-1.5 py-0.5 rounded">doe</code></span>
           </li>
           <li className="flex gap-3">
-            <span className="flex-shrink-0 w-5 h-5 rounded-full bg-amber-200 text-amber-800 text-xs font-medium flex items-center justify-center">4</span>
+            <span className="flex-shrink-0 w-5 h-5 rounded-full bg-amber/30 text-amber text-xs font-medium flex items-center justify-center">4</span>
             <span>Grant consent for accounts, balance, and transactions</span>
           </li>
           <li className="flex gap-3">
-            <span className="flex-shrink-0 w-5 h-5 rounded-full bg-amber-200 text-amber-800 text-xs font-medium flex items-center justify-center">5</span>
+            <span className="flex-shrink-0 w-5 h-5 rounded-full bg-amber/30 text-amber text-xs font-medium flex items-center justify-center">5</span>
             <span>Return here and check status (auto-refreshes)</span>
           </li>
         </ol>

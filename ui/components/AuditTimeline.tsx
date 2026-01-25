@@ -21,15 +21,15 @@ import { useState } from "react";
 
 const eventIcons: Record<string, React.ReactNode> = {
   REQUEST_RECEIVED: <FileText className="h-4 w-4 text-blue-500" />,
-  INTENT_CLASSIFIED: <CheckCircle2 className="h-4 w-4 text-green-500" />,
-  DECISION_MADE: <AlertTriangle className="h-4 w-4 text-amber-500" />,
+  INTENT_CLASSIFIED: <CheckCircle2 className="h-4 w-4 text-teal" />,
+  DECISION_MADE: <AlertTriangle className="h-4 w-4 text-amber" />,
   HUMAN_APPROVAL_REQUESTED: <UserCheck className="h-4 w-4 text-purple-500" />,
-  HUMAN_DECISION_RECEIVED: <UserCheck className="h-4 w-4 text-green-600" />,
-  VEIL_TRANSFORMATION_APPLIED: <AlertTriangle className="h-4 w-4 text-amber-600" />,
-  ACTION_EXECUTED: <Send className="h-4 w-4 text-green-600" />,
-  ACTION_FAILED: <XCircle className="h-4 w-4 text-red-500" />,
-  RESPONSE_SENT: <Send className="h-4 w-4 text-blue-600" />,
-  TRUELAYER_CONNECTED: <Building2 className="h-4 w-4 text-green-500" />,
+  HUMAN_DECISION_RECEIVED: <UserCheck className="h-4 w-4 text-teal" />,
+  VEIL_TRANSFORMATION_APPLIED: <AlertTriangle className="h-4 w-4 text-amber" />,
+  ACTION_EXECUTED: <Send className="h-4 w-4 text-teal" />,
+  ACTION_FAILED: <XCircle className="h-4 w-4 text-coral" />,
+  RESPONSE_SENT: <Send className="h-4 w-4 text-blue-500" />,
+  TRUELAYER_CONNECTED: <Building2 className="h-4 w-4 text-teal" />,
   AIASSIST_APPROVAL_BRIEF_CREATED: <Cpu className="h-4 w-4 text-purple-500" />,
 };
 
@@ -56,7 +56,7 @@ function TimelineItem({ event, isLast }: TimelineItemProps) {
   const [expanded, setExpanded] = useState(false);
 
   const icon = eventIcons[event.event_type] || (
-    <FileText className="h-4 w-4 text-neutral-400" />
+    <FileText className="h-4 w-4 text-muted" />
   );
   const label = eventLabels[event.event_type] || event.event_type;
 
@@ -64,11 +64,11 @@ function TimelineItem({ event, isLast }: TimelineItemProps) {
     <div className="relative flex gap-4">
       {/* Timeline line */}
       {!isLast && (
-        <div className="absolute left-[17px] top-10 bottom-0 w-px bg-neutral-200" />
+        <div className="absolute left-[17px] top-10 bottom-0 w-px bg-border" />
       )}
 
       {/* Icon */}
-      <div className="flex-shrink-0 w-9 h-9 rounded-full bg-white border-2 border-neutral-200 flex items-center justify-center z-10">
+      <div className="flex-shrink-0 w-9 h-9 rounded-full bg-surface border-2 border-border flex items-center justify-center z-10">
         {icon}
       </div>
 
@@ -76,15 +76,15 @@ function TimelineItem({ event, isLast }: TimelineItemProps) {
       <div className="flex-1 pb-6">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="font-medium text-sm text-neutral-900">{label}</p>
-            <p className="text-xs text-neutral-500 mt-0.5">
+            <p className="font-medium text-sm text-foreground">{label}</p>
+            <p className="text-xs text-muted mt-0.5">
               {formatTimestamp(event.timestamp)}
             </p>
           </div>
           {event.payload && Object.keys(event.payload).length > 0 && (
             <button
               onClick={() => setExpanded(!expanded)}
-              className="p-1.5 hover:bg-neutral-100 rounded-lg text-neutral-400 transition-colors"
+              className="p-1.5 hover:bg-surface-alt rounded-lg text-muted transition-colors"
             >
               {expanded ? (
                 <ChevronDown className="h-4 w-4" />
@@ -103,12 +103,12 @@ function TimelineItem({ event, isLast }: TimelineItemProps) {
             </span>
           )}
           {event.human_id && (
-            <span className="badge text-xs bg-purple-100 text-purple-700">
+            <span className="badge text-xs bg-purple-500/10 text-purple-600 dark:text-purple-400">
               Human: {event.human_id}
             </span>
           )}
           {event.hash && (
-            <span className="badge text-xs bg-green-100 text-green-700 font-mono">
+            <span className="badge text-xs bg-teal/10 text-teal font-mono">
               #{event.hash.slice(0, 8)}
             </span>
           )}
@@ -154,18 +154,18 @@ export function AuditTimeline({ correlationId }: AuditTimelineProps) {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-16">
-        <Loader2 className="h-6 w-6 animate-spin text-neutral-400" />
+        <Loader2 className="h-6 w-6 animate-spin text-muted" />
       </div>
     );
   }
 
   if (isError) {
     return (
-      <div className="p-5 bg-red-50 border border-red-200 rounded-xl">
-        <p className="text-sm text-red-700 font-medium">
+      <div className="p-5 bg-coral/10 border border-coral/20 rounded-xl">
+        <p className="text-sm text-coral font-medium">
           Failed to load audit events
         </p>
-        <p className="text-sm text-red-600 mt-1">
+        <p className="text-sm text-coral/80 mt-1">
           {error instanceof Error ? error.message : "Unknown error"}
         </p>
       </div>
@@ -188,7 +188,7 @@ export function AuditTimeline({ correlationId }: AuditTimelineProps) {
 
   return (
     <div className="space-y-2">
-      <div className="text-sm text-neutral-500 mb-5">
+      <div className="text-sm text-muted mb-5">
         {events.length} event{events.length !== 1 ? "s" : ""} recorded
       </div>
       <div className="pl-1">

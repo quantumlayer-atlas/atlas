@@ -28,15 +28,15 @@ export default function ApprovalsPage() {
       {/* Page Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-neutral-900">
+          <h1 className="text-2xl font-semibold text-foreground font-display">
             Human Approvals
           </h1>
-          <p className="text-neutral-500 mt-1">
+          <p className="text-muted mt-1">
             Review and approve HIGH risk actions requiring human-in-the-loop
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-xs text-neutral-400">
+          <span className="text-xs text-muted/70">
             Auto-refresh: 2s
           </span>
           <button
@@ -52,16 +52,16 @@ export default function ApprovalsPage() {
       </div>
 
       {/* Info Banner */}
-      <div className="bg-white border border-neutral-200 rounded-2xl p-5">
+      <div className="card p-5">
         <div className="flex items-start gap-4">
-          <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center flex-shrink-0">
-            <UserCheck className="h-5 w-5 text-amber-700" />
+          <div className="w-10 h-10 rounded-xl bg-amber/20 flex items-center justify-center flex-shrink-0">
+            <UserCheck className="h-5 w-5 text-amber" />
           </div>
           <div>
-            <p className="font-medium text-neutral-900">
+            <p className="font-medium text-foreground">
               Human-in-the-Loop (HITL) Workflow
             </p>
-            <p className="text-sm text-neutral-500 mt-1">
+            <p className="text-sm text-muted mt-1">
               HIGH risk actions like payment initiations require explicit human
               approval. Policy decisions are deterministic—AI is only used to
               generate advisory briefs.
@@ -74,10 +74,10 @@ export default function ApprovalsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Approval List */}
         <div className="card">
-          <div className="card-header border-b border-neutral-100">
+          <div className="card-header border-b border-border">
             <div className="flex items-center justify-between">
               <h2 className="card-title">Pending Requests</h2>
-              <span className="badge-primary">{pendingCount}</span>
+              <span className="badge-amber">{pendingCount}</span>
             </div>
           </div>
           <div className="max-h-[600px] overflow-y-auto">
@@ -87,7 +87,7 @@ export default function ApprovalsPage() {
 
         {/* Approval Detail */}
         <div className="card">
-          <div className="card-header border-b border-neutral-100">
+          <div className="card-header border-b border-border">
             <h2 className="card-title">Request Details</h2>
           </div>
           <div className="card-content overflow-y-auto max-h-[600px]">

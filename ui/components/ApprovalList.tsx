@@ -25,16 +25,16 @@ export function ApprovalList({ selectedId, onSelect }: ApprovalListProps) {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-16">
-        <Loader2 className="h-6 w-6 animate-spin text-neutral-400" />
+        <Loader2 className="h-6 w-6 animate-spin text-muted" />
       </div>
     );
   }
 
   if (isError) {
     return (
-      <div className="p-5 bg-red-50 border border-red-200 rounded-xl m-4">
-        <p className="text-sm text-red-700 font-medium">Failed to load approvals</p>
-        <p className="text-sm text-red-600 mt-1">
+      <div className="p-5 bg-coral/10 border border-coral/20 rounded-xl m-4">
+        <p className="text-sm text-coral font-medium">Failed to load approvals</p>
+        <p className="text-sm text-coral/80 mt-1">
           {error instanceof Error ? error.message : "Unknown error"}
         </p>
       </div>
@@ -56,7 +56,7 @@ export function ApprovalList({ selectedId, onSelect }: ApprovalListProps) {
   }
 
   return (
-    <div className="divide-y divide-neutral-100">
+    <div className="divide-y divide-border">
       {requests.map((request: PendingRequestSummary) => {
         const isSelected = selectedId === request.correlation_id;
         const isExpiringSoon =
@@ -67,14 +67,14 @@ export function ApprovalList({ selectedId, onSelect }: ApprovalListProps) {
           <button
             key={request.correlation_id}
             onClick={() => onSelect(request.correlation_id)}
-            className={`w-full text-left p-5 hover:bg-neutral-50 transition-colors ${
-              isSelected ? "bg-neutral-100" : ""
+            className={`w-full text-left p-5 hover:bg-surface-alt transition-colors ${
+              isSelected ? "bg-surface-alt border-l-2 border-l-navy" : ""
             }`}
           >
             <div className="flex items-start justify-between gap-4">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1.5">
-                  <span className="font-medium text-sm text-neutral-900">
+                  <span className="font-medium text-sm text-foreground">
                     {request.input_type}
                   </span>
                   <span
@@ -85,22 +85,22 @@ export function ApprovalList({ selectedId, onSelect }: ApprovalListProps) {
                     {request.risk_level}
                   </span>
                 </div>
-                <p className="text-xs text-neutral-500 font-mono truncate">
+                <p className="text-xs text-muted font-mono truncate">
                   {truncateCorrelationId(request.correlation_id)}
                 </p>
-                <div className="flex items-center gap-3 mt-2 text-xs text-neutral-400">
+                <div className="flex items-center gap-3 mt-2 text-xs text-muted/70">
                   <span>Agent: {request.agent_id}</span>
                   <span>•</span>
                   <span>Customer: {request.customer_ref}</span>
                 </div>
               </div>
               <div className="text-right flex-shrink-0">
-                <div className="flex items-center gap-1.5 text-xs text-neutral-400">
+                <div className="flex items-center gap-1.5 text-xs text-muted">
                   <Clock className="h-3 w-3" />
                   {formatRelativeTime(request.created_at)}
                 </div>
                 {isExpiringSoon && (
-                  <div className="flex items-center gap-1.5 text-xs text-amber-600 mt-1.5">
+                  <div className="flex items-center gap-1.5 text-xs text-amber mt-1.5">
                     <AlertTriangle className="h-3 w-3" />
                     Expiring soon
                   </div>
@@ -108,9 +108,9 @@ export function ApprovalList({ selectedId, onSelect }: ApprovalListProps) {
               </div>
             </div>
             {request.params && (
-              <div className="mt-3 text-xs text-neutral-500">
+              <div className="mt-3 text-xs text-muted">
                 {request.params.amount_gbp && (
-                  <span className="font-medium text-neutral-700">
+                  <span className="font-medium text-foreground">
                     {request.params.currency || "GBP"} {request.params.amount_gbp}
                   </span>
                 )}
