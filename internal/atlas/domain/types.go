@@ -52,9 +52,9 @@ type AgentInput struct {
 // InputParams contains optional parameters for different action types.
 type InputParams struct {
 	// For PAYMENT_INIT
-	AmountGBP      float64 `json:"amount_gbp,omitempty"`
-	Currency       string  `json:"currency,omitempty"`
-	ToAccountHint  string  `json:"to_account_hint,omitempty"`
+	AmountGBP     float64 `json:"amount_gbp,omitempty"`
+	Currency      string  `json:"currency,omitempty"`
+	ToAccountHint string  `json:"to_account_hint,omitempty"`
 
 	// For TRANSACTIONS
 	Days int `json:"days,omitempty"`
@@ -232,9 +232,9 @@ type Workflow struct {
 	Error *ErrorInfo `json:"error,omitempty"`
 
 	// Timestamps
-	CreatedAt  time.Time  `json:"created_at"`
-	UpdatedAt  time.Time  `json:"updated_at"`
-	ExpiresAt  *time.Time `json:"expires_at,omitempty"`
+	CreatedAt time.Time  `json:"created_at"`
+	UpdatedAt time.Time  `json:"updated_at"`
+	ExpiresAt *time.Time `json:"expires_at,omitempty"`
 }
 
 // =============================================================================
@@ -266,14 +266,14 @@ type HumanDecision struct {
 
 // PendingApproval represents a request awaiting human approval.
 type PendingApproval struct {
-	CorrelationID string         `json:"correlation_id"`
-	AgentID       string         `json:"agent_id"`
-	CustomerRef   string         `json:"customer_ref"`
-	InputType     InputType      `json:"input_type"`
-	Params        InputParams    `json:"params"`
-	Risk          RiskLevel      `json:"risk"`
-	CreatedAt     time.Time      `json:"created_at"`
-	ExpiresAt     time.Time      `json:"expires_at"`
+	CorrelationID string      `json:"correlation_id"`
+	AgentID       string      `json:"agent_id"`
+	CustomerRef   string      `json:"customer_ref"`
+	InputType     InputType   `json:"input_type"`
+	Params        InputParams `json:"params"`
+	Risk          RiskLevel   `json:"risk"`
+	CreatedAt     time.Time   `json:"created_at"`
+	ExpiresAt     time.Time   `json:"expires_at"`
 }
 
 // =============================================================================
@@ -305,10 +305,10 @@ type Transaction struct {
 
 // PaymentRequest represents a payment initiation request.
 type PaymentRequest struct {
-	PayeeName  string  `json:"payee_name"`
-	Amount     float64 `json:"amount"`
-	Currency   string  `json:"currency"`
-	Reference  string  `json:"reference,omitempty"`
+	PayeeName string  `json:"payee_name"`
+	Amount    float64 `json:"amount"`
+	Currency  string  `json:"currency"`
+	Reference string  `json:"reference,omitempty"`
 }
 
 // PaymentResult represents the result of a payment initiation.
@@ -339,11 +339,11 @@ type SanitizedTransaction struct {
 
 // TransactionSummary is an aggregated summary of transactions.
 type TransactionSummary struct {
-	Period        string            `json:"period"`
-	TotalIn       float64           `json:"total_in"`
-	TotalOut      float64           `json:"total_out"`
-	TransactionCount int            `json:"transaction_count"`
-	ByCategory    []CategorySummary `json:"by_category,omitempty"`
+	Period           string            `json:"period"`
+	TotalIn          float64           `json:"total_in"`
+	TotalOut         float64           `json:"total_out"`
+	TransactionCount int               `json:"transaction_count"`
+	ByCategory       []CategorySummary `json:"by_category,omitempty"`
 }
 
 // CategorySummary summarizes transactions by category.

@@ -48,10 +48,10 @@ type TransformResult struct {
 
 // TransformationLog records a single transformation.
 type TransformationLog struct {
-	Field          string `json:"field"`
-	TransformType  string `json:"transform_type"`
-	OriginalType   string `json:"original_type"`
-	ResultType     string `json:"result_type"`
+	Field         string `json:"field"`
+	TransformType string `json:"transform_type"`
+	OriginalType  string `json:"original_type"`
+	ResultType    string `json:"result_type"`
 }
 
 // SanitizeTransactions applies privacy transformations to transaction data.

@@ -81,7 +81,7 @@ func (s *Server) AddSwaggerRoutes(r Router) {
 	// Serve Swagger UI HTML
 	r.Get("/swagger", func(w http.ResponseWriter, req *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Write([]byte(swaggerUIHTML))
+		_, _ = w.Write([]byte(swaggerUIHTML))
 	})
 
 	// Serve OpenAPI spec

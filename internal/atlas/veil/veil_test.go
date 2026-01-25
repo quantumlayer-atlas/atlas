@@ -18,10 +18,10 @@ func TestSanitizeTransactions(t *testing.T) {
 			Amount:          -42.50,
 			Currency:        "GBP",
 			TransactionType: "DEBIT",
-			MerchantName:    "COSTA COFFEE LONDON",    // Should be REDACTED
-			Description:     "POS Purchase London",    // Should be REDACTED
+			MerchantName:    "COSTA COFFEE LONDON", // Should be REDACTED
+			Description:     "POS Purchase London", // Should be REDACTED
 			Category:        "EATING_OUT",
-			Reference:       "REF123456",              // Should be REDACTED
+			Reference:       "REF123456", // Should be REDACTED
 		},
 		{
 			TransactionID:   "txn_002",

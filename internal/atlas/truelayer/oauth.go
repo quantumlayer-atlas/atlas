@@ -154,14 +154,6 @@ func (h *OAuthHandler) getAuthBaseURL() string {
 	return SandboxAuthURL
 }
 
-// getAPIBaseURL returns the base URL for API calls.
-func (h *OAuthHandler) getAPIBaseURL() string {
-	if h.config.Environment == "production" {
-		return ProdAPIURL
-	}
-	return SandboxAPIURL
-}
-
 // generateCodeChallenge creates a PKCE code challenge from a verifier.
 func generateCodeChallenge(verifier string) string {
 	hash := sha256.Sum256([]byte(verifier))

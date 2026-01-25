@@ -20,19 +20,19 @@ import (
 type EventType string
 
 const (
-	EventRequestReceived       EventType = "REQUEST_RECEIVED"
-	EventRequestValidated      EventType = "REQUEST_VALIDATED"
-	EventIntentClassified      EventType = "INTENT_CLASSIFIED"
-	EventDecisionMade          EventType = "DECISION_MADE"
-	EventVeilApplied           EventType = "VEIL_TRANSFORMATION_APPLIED"
+	EventRequestReceived        EventType = "REQUEST_RECEIVED"
+	EventRequestValidated       EventType = "REQUEST_VALIDATED"
+	EventIntentClassified       EventType = "INTENT_CLASSIFIED"
+	EventDecisionMade           EventType = "DECISION_MADE"
+	EventVeilApplied            EventType = "VEIL_TRANSFORMATION_APPLIED"
 	EventHumanApprovalRequested EventType = "HUMAN_APPROVAL_REQUESTED"
-	EventHumanDecisionReceived EventType = "HUMAN_DECISION_RECEIVED"
-	EventActionExecuted        EventType = "ACTION_EXECUTED"
-	EventActionFailed          EventType = "ACTION_FAILED"
-	EventResponseSent          EventType = "RESPONSE_SENT"
-	EventRequestExpired        EventType = "REQUEST_EXPIRED"
-	EventTrueLayerConnected    EventType = "TRUELAYER_CONNECTED"
-	EventTokenRefreshed        EventType = "TOKEN_REFRESHED"
+	EventHumanDecisionReceived  EventType = "HUMAN_DECISION_RECEIVED"
+	EventActionExecuted         EventType = "ACTION_EXECUTED"
+	EventActionFailed           EventType = "ACTION_FAILED"
+	EventResponseSent           EventType = "RESPONSE_SENT"
+	EventRequestExpired         EventType = "REQUEST_EXPIRED"
+	EventTrueLayerConnected     EventType = "TRUELAYER_CONNECTED"
+	EventTokenRefreshed         EventType = "TOKEN_REFRESHED"
 )
 
 // Event is an immutable audit record.
@@ -102,12 +102,12 @@ type QueryFilter struct {
 // InMemoryStore is an in-memory, append-only audit store.
 // In production, replace with a proper database with write-once semantics.
 type InMemoryStore struct {
-	mu           sync.RWMutex
-	events       []*Event
+	mu            sync.RWMutex
+	events        []*Event
 	byCorrelation map[string][]*Event
-	lastHash     string
-	hashChain    bool
-	logger       *slog.Logger
+	lastHash      string
+	hashChain     bool
+	logger        *slog.Logger
 }
 
 // NewInMemoryStore creates a new in-memory audit store.

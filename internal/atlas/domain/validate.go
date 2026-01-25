@@ -8,10 +8,10 @@ import (
 
 // Validation errors
 var (
-	ErrEmptyAgentID     = errors.New("agent_id is required")
-	ErrEmptyCustomerRef = errors.New("customer_ref is required")
-	ErrInvalidInputType = errors.New("invalid input type")
-	ErrInvalidAmount    = errors.New("amount must be positive")
+	ErrEmptyAgentID         = errors.New("agent_id is required")
+	ErrEmptyCustomerRef     = errors.New("customer_ref is required")
+	ErrInvalidInputType     = errors.New("invalid input type")
+	ErrInvalidAmount        = errors.New("amount must be positive")
 	ErrMissingPaymentParams = errors.New("payment requires amount and currency")
 )
 

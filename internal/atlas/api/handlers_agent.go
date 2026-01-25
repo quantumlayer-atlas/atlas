@@ -18,10 +18,10 @@ import (
 // 3. Classify intent (DETERMINISTIC)
 // 4. Apply policy (DETERMINISTIC - no AI)
 // 5. Execute based on decision:
-//    - ALLOW: Execute immediately
-//    - ALLOW_WITH_OBLIGATIONS: Execute + apply VEIL
-//    - REQUIRE_HUMAN: Queue for approval
-//    - DENY: Reject
+//   - ALLOW: Execute immediately
+//   - ALLOW_WITH_OBLIGATIONS: Execute + apply VEIL
+//   - REQUIRE_HUMAN: Queue for approval
+//   - DENY: Reject
 func (s *Server) handleAgentRequest(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
@@ -94,10 +94,10 @@ func (s *Server) handleAgentRequest(w http.ResponseWriter, r *http.Request) {
 		Type:          audit.EventDecisionMade,
 		AgentID:       req.AgentID,
 		Payload: map[string]any{
-			"risk":     decision.Risk,
-			"outcome":  decision.Outcome,
-			"reason":   decision.Reason,
-			"rules":    decision.MatchedRules,
+			"risk":    decision.Risk,
+			"outcome": decision.Outcome,
+			"reason":  decision.Reason,
+			"rules":   decision.MatchedRules,
 		},
 	})
 
@@ -262,7 +262,7 @@ func (s *Server) executeWithObligations(ctx context.Context, correlationID strin
 
 // escalateToHuman queues the request for human approval.
 func (s *Server) escalateToHuman(correlationID string, response *domain.AgentResponse) *domain.AgentResponse {
-	s.orchestrator.SetPendingApproval(correlationID)
+	_ = s.orchestrator.SetPendingApproval(correlationID)
 
 	response.Status = domain.StatusPendingHumanApproval
 	response.Next = &domain.NextActions{

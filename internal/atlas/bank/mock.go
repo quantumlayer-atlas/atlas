@@ -15,10 +15,10 @@ import (
 // MockAdapter is a mock implementation of the banking adapter for testing.
 // It returns realistic-looking fake data without making real API calls.
 type MockAdapter struct {
-	mu          sync.RWMutex
-	connected   map[string]bool
-	balances    map[string]*domain.Balance
-	logger      *slog.Logger
+	mu        sync.RWMutex
+	connected map[string]bool
+	balances  map[string]*domain.Balance
+	logger    *slog.Logger
 }
 
 // NewMockAdapter creates a new mock banking adapter.

@@ -20,15 +20,15 @@ import (
 
 // Server holds all dependencies for the API handlers.
 type Server struct {
-	policyEngine   *policy.Engine
+	policyEngine    *policy.Engine
 	veilTransformer *veil.Transformer
-	orchestrator   *workflow.Orchestrator
-	auditStore     audit.Store
-	bankAdapter    bank.Adapter
-	trueLayerOAuth *truelayer.OAuthHandler
-	tokenStore     *truelayer.InMemoryTokenStore
-	logger         *slog.Logger
-	agentAPIKey    string // Demo API key
+	orchestrator    *workflow.Orchestrator
+	auditStore      audit.Store
+	bankAdapter     bank.Adapter
+	trueLayerOAuth  *truelayer.OAuthHandler
+	tokenStore      *truelayer.InMemoryTokenStore
+	logger          *slog.Logger
+	agentAPIKey     string // Demo API key
 }
 
 // ServerConfig contains configuration for the server.
@@ -213,12 +213,12 @@ func (s *Server) agentAuthMiddleware(next http.Handler) http.Handler {
 
 func respondJSON(w http.ResponseWriter, status int, data any) {
 	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(data)
+	_ = json.NewEncoder(w).Encode(data)
 }
 
 func respondError(w http.ResponseWriter, status int, code, message string) {
 	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(map[string]any{
+	_ = json.NewEncoder(w).Encode(map[string]any{
 		"error": map[string]string{
 			"code":    code,
 			"message": message,
