@@ -2,10 +2,14 @@ package api
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"time"
 
+	"github.com/quantumlayer/atlas/internal/atlas/aiassist"
 	"github.com/quantumlayer/atlas/internal/atlas/audit"
 	"github.com/quantumlayer/atlas/internal/atlas/domain"
 )
@@ -148,7 +152,7 @@ func (s *Server) processDecision(ctx context.Context, correlationID string, req 
 		return s.executeWithObligations(ctx, correlationID, req, decision.Obligations, response)
 
 	case domain.OutcomeRequireHuman:
-		return s.escalateToHuman(correlationID, response)
+		return s.escalateToHuman(ctx, correlationID, req, decision, response)
 
 	case domain.OutcomeDeny:
 		response.Status = domain.StatusDenied
@@ -261,8 +265,12 @@ func (s *Server) executeWithObligations(ctx context.Context, correlationID strin
 }
 
 // escalateToHuman queues the request for human approval.
-func (s *Server) escalateToHuman(correlationID string, response *domain.AgentResponse) *domain.AgentResponse {
+// Optionally generates an AI brief to assist the human operator (ADVISORY ONLY).
+func (s *Server) escalateToHuman(ctx context.Context, correlationID string, req *domain.AgentRequest, decision *domain.PolicyDecision, response *domain.AgentResponse) *domain.AgentResponse {
 	_ = s.orchestrator.SetPendingApproval(correlationID)
+
+	// Get workflow to access expiry time
+	wf, _ := s.orchestrator.GetWorkflow(correlationID)
 
 	response.Status = domain.StatusPendingHumanApproval
 	response.Next = &domain.NextActions{
@@ -273,12 +281,95 @@ func (s *Server) escalateToHuman(correlationID string, response *domain.AgentRes
 	_ = s.auditStore.Append(&audit.Event{
 		CorrelationID: correlationID,
 		Type:          audit.EventHumanApprovalRequested,
+		AgentID:       req.AgentID,
+		CustomerRef:   req.CustomerRef,
 		Payload: map[string]any{
 			"approval_url": response.Next.HumanApprovalURL,
 		},
 	})
 
+	// Generate AI brief (ADVISORY ONLY - does not affect decision)
+	// This runs asynchronously-ish but with strict timeout, so won't block
+	if s.briefGenerator.IsEnabled() {
+		briefCtx := s.buildBriefContext(correlationID, req, decision, wf)
+		briefResult := s.briefGenerator.GenerateApprovalBrief(ctx, briefCtx)
+
+		if briefResult.Generated && briefResult.Brief != "" {
+			// Store brief with metadata in workflow
+			meta := &domain.AIBriefMeta{
+				Provider:  briefResult.Provider,
+				Model:     briefResult.Model,
+				LatencyMs: briefResult.LatencyMs,
+			}
+			_ = s.orchestrator.SetAIBriefWithMeta(correlationID, briefResult.Brief, meta)
+
+			// Audit the AI assist action (no brief text in audit for privacy)
+			_ = s.auditStore.Append(&audit.Event{
+				CorrelationID: correlationID,
+				Type:          audit.EventAIAssistBriefCreated,
+				AgentID:       req.AgentID,
+				Payload: map[string]any{
+					"provider":   briefResult.Provider,
+					"model":      briefResult.Model,
+					"latency_ms": briefResult.LatencyMs,
+					"brief_len":  len(briefResult.Brief),
+				},
+			})
+		}
+	}
+
 	return response
+}
+
+// buildBriefContext creates a privacy-safe context for AI brief generation.
+// CRITICAL: Never include raw PII or tokens.
+func (s *Server) buildBriefContext(correlationID string, req *domain.AgentRequest, decision *domain.PolicyDecision, wf *domain.Workflow) *aiassist.BriefContext {
+	// Hash customer ref for privacy
+	hash := sha256.Sum256([]byte(req.CustomerRef))
+	customerRefHash := hex.EncodeToString(hash[:8]) + "..."
+
+	// Extract obligation names
+	obligations := make([]string, len(decision.Obligations))
+	for i, o := range decision.Obligations {
+		obligations[i] = o.Type
+	}
+
+	briefCtx := &aiassist.BriefContext{
+		CorrelationID:   correlationID,
+		AgentID:         req.AgentID,
+		CustomerRefHash: customerRefHash,
+		IntentType:      string(req.Input.Type),
+		RiskLevel:       string(decision.Risk),
+		PolicyOutcome:   string(decision.Outcome),
+		Obligations:     obligations,
+		CreatedAt:       time.Now(),
+	}
+
+	// Add payment details if applicable (redacted)
+	if req.Input.Type == domain.InputTypePaymentInit {
+		briefCtx.Amount = req.Input.Params.AmountGBP
+		briefCtx.Currency = req.Input.Params.Currency
+		if briefCtx.Currency == "" {
+			briefCtx.Currency = "GBP"
+		}
+		// Redact payee hint
+		if req.Input.Params.ToAccountHint != "" {
+			if len(req.Input.Params.ToAccountHint) > 4 {
+				briefCtx.PayeeHint = req.Input.Params.ToAccountHint[:4] + "***"
+			} else {
+				briefCtx.PayeeHint = "***"
+			}
+		}
+	}
+
+	// Set expiry from workflow if available
+	if wf != nil && wf.ExpiresAt != nil {
+		briefCtx.ExpiresAt = *wf.ExpiresAt
+	} else {
+		briefCtx.ExpiresAt = time.Now().Add(5 * time.Minute)
+	}
+
+	return briefCtx
 }
 
 // executeBalance calls the bank adapter for balance.

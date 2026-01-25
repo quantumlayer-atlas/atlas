@@ -126,6 +126,18 @@ func (s *Server) handleGetPendingRequest(w http.ResponseWriter, r *http.Request)
 		response["result"] = wf.Result
 	}
 
+	// Include AI-generated brief if available (ADVISORY ONLY)
+	if wf.AIBrief != "" {
+		response["ai_brief"] = wf.AIBrief
+		if wf.AIBriefMeta != nil {
+			response["ai_brief_meta"] = map[string]any{
+				"provider":   wf.AIBriefMeta.Provider,
+				"model":      wf.AIBriefMeta.Model,
+				"latency_ms": wf.AIBriefMeta.LatencyMs,
+			}
+		}
+	}
+
 	respondJSON(w, http.StatusOK, response)
 }
 

@@ -39,6 +39,9 @@ const (
 	EventTrueLayerConnected     EventType = "TRUELAYER_CONNECTED"
 	EventTokenRefreshed         EventType = "TRUELAYER_TOKEN_REFRESHED"
 	EventTrueLayerDataFetched   EventType = "TRUELAYER_DATA_FETCHED"
+
+	// AI assist events (advisory only - does not affect PDP decisions)
+	EventAIAssistBriefCreated EventType = "AIASSIST_APPROVAL_BRIEF_CREATED"
 )
 
 // Event is an immutable audit record.

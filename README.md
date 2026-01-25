@@ -16,11 +16,12 @@ ATLAS is a governance and control plane for AI agents, voice assistants, and aut
 | **Risk Classification** | ❌ No AI. Risk levels are determined by action type. |
 | **Intent Parsing (optional)** | ⚠️ AI may assist (future). Non-authoritative. |
 | **Response Summarization (optional)** | ⚠️ AI may assist (future). Non-authoritative. |
+| **Human Approval Briefs (optional)** | ⚠️ AI may assist. **ADVISORY ONLY**. Does not affect decisions. |
 | **Final Allow/Deny/Escalate** | ❌ No AI. Always deterministic policy rules. |
 
-**Key Principle:** AI is optional and non-authoritative. Policy decisions are deterministic. AI can only assist in parsing and summarization. AI never has final authority.
+**Key Principle:** AI is optional and non-authoritative. Policy decisions are deterministic. AI can only assist in parsing, summarization, and providing advisory briefs. AI never has final authority.
 
-The current implementation uses **zero AI**. All decisions are made by explicit rules that can be tested, audited, and explained.
+The current implementation has **optional AI assistance** for human approval briefs only. All policy decisions are made by explicit rules that can be tested, audited, and explained.
 
 ---
 
@@ -238,6 +239,79 @@ curl "http://localhost:8080/v1/truelayer/status?customer_ref=cust_demo_001"
 2. Configure credentials in `.env`
 3. Set `USE_TRUELAYER=true`
 
+### 8. AI-Assisted Approval Briefs (Optional)
+
+When human approval is required, ATLAS can optionally generate an AI brief to help the operator understand the context. **This is ADVISORY ONLY - it does not affect policy decisions.**
+
+#### Sovereign vs Commercial LLM Modes
+
+ATLAS supports both **sovereign** (on-premises) and **commercial** (cloud) LLM providers:
+
+| Mode | Provider | Data Location | Use Case |
+|------|----------|---------------|----------|
+| **Sovereign** | Ollama | On-premises | Data never leaves your infrastructure |
+| **Commercial** | OpenAI | Cloud | Easy setup, no infrastructure needed |
+| **Commercial** | Azure OpenAI | Azure | Enterprise compliance, VNet integration |
+| **Commercial** | Anthropic | Cloud | Alternative commercial option |
+
+#### Enable AI Briefs
+
+```bash
+# Sovereign: Local Ollama (recommended for data-sensitive deployments)
+AIASSIST_ENABLED=true \
+AIASSIST_PROVIDER=ollama \
+AIASSIST_MODEL=llama3.2 \
+make run
+
+# Commercial: OpenAI
+AIASSIST_ENABLED=true \
+AIASSIST_PROVIDER=openai \
+AIASSIST_MODEL=gpt-4o-mini \
+AIASSIST_OPENAI_API_KEY=sk-... \
+make run
+
+# Commercial: Azure OpenAI (enterprise)
+AIASSIST_ENABLED=true \
+AIASSIST_PROVIDER=azure_openai \
+AIASSIST_MODEL=gpt-4o \
+AIASSIST_AZURE_ENDPOINT=https://your-resource.openai.azure.com \
+AIASSIST_AZURE_API_KEY=your-key \
+AIASSIST_AZURE_DEPLOYMENT=your-deployment \
+make run
+```
+
+#### API Response with AI Brief
+
+When a payment requires approval, the human operator endpoint includes `ai_brief` and `ai_brief_meta`:
+
+```bash
+curl http://localhost:8080/v1/human/requests/{correlation_id}
+```
+
+**Response:**
+```json
+{
+  "correlation_id": "corr_abc123...",
+  "agent_id": "Siri_iOS",
+  "action": "PAYMENT_INIT",
+  "risk_level": "HIGH",
+  "ai_brief": "Payment request for £50.00 from voice assistant Siri_iOS. Requires human approval per HIGH risk policy.",
+  "ai_brief_meta": {
+    "provider": "azure_openai",
+    "model": "gpt-4o",
+    "latency_ms": 842
+  }
+}
+```
+
+#### Key Points
+
+- **ADVISORY ONLY** - AI briefs never affect policy decisions; humans decide
+- **Fail-open** - If AI is disabled or fails, approval flow continues normally
+- **Privacy-safe** - Only hashed/redacted context sent to AI (no raw PII)
+- **Strict timeout** - Default 4 seconds, max 5 seconds; never blocks workflow
+- **Audit trail** - All AI brief generation is logged (without prompt/response content)
+
 ---
 
 ## Project Structure
@@ -279,6 +353,11 @@ curl "http://localhost:8080/v1/truelayer/status?customer_ref=cust_demo_001"
 │       │   ├── store.go
 │       │   ├── export.go
 │       │   └── store_test.go
+│       ├── aiassist/            # AI advisory briefs (optional)
+│       │   ├── brief.go         # BriefGenerator interface
+│       │   ├── noop.go          # No-op implementation
+│       │   ├── llm.go           # LLM implementation (ollama/openai/anthropic)
+│       │   └── factory.go       # Config and factory
 │       ├── bank/                # Banking adapter
 │       │   ├── adapter.go       # Adapter interface
 │       │   ├── mock.go          # Mock adapter for demos
@@ -403,6 +482,16 @@ cp .env.example .env
 | `TRUELAYER_ENV` | sandbox | `sandbox` or `production` |
 | `TRUELAYER_SCOPES` | accounts balance transactions | OAuth scopes to request |
 | `USE_TRUELAYER` | false | Use TrueLayer for bank data (vs mock adapter) |
+| `AIASSIST_ENABLED` | false | Enable AI-generated approval briefs (ADVISORY ONLY) |
+| `AIASSIST_PROVIDER` | ollama | AI provider: `ollama`, `openai`, `azure_openai`, or `anthropic` |
+| `AIASSIST_MODEL` | llama3.2 | Model name |
+| `AIASSIST_TIMEOUT_MS` | 4000 | Timeout for AI API calls (3000-5000ms) |
+| `AIASSIST_OLLAMA_BASE_URL` | http://localhost:11434 | Ollama API base URL |
+| `AIASSIST_OPENAI_API_KEY` | - | OpenAI API key |
+| `AIASSIST_AZURE_ENDPOINT` | - | Azure OpenAI endpoint URL |
+| `AIASSIST_AZURE_API_KEY` | - | Azure OpenAI API key |
+| `AIASSIST_AZURE_DEPLOYMENT` | - | Azure OpenAI deployment name |
+| `AIASSIST_AZURE_API_VERSION` | 2024-02-15-preview | Azure OpenAI API version |
 
 ---
 

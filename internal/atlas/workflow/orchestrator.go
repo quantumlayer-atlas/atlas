@@ -137,6 +137,36 @@ func (o *Orchestrator) SetPendingApproval(correlationID string) error {
 	return nil
 }
 
+// SetAIBrief stores an AI-generated brief on a workflow.
+// IMPORTANT: AI briefs are ADVISORY ONLY and do not affect policy decisions.
+func (o *Orchestrator) SetAIBrief(correlationID string, brief string) error {
+	return o.SetAIBriefWithMeta(correlationID, brief, nil)
+}
+
+// SetAIBriefWithMeta stores an AI-generated brief with metadata on a workflow.
+// IMPORTANT: AI briefs are ADVISORY ONLY and do not affect policy decisions.
+func (o *Orchestrator) SetAIBriefWithMeta(correlationID string, brief string, meta *domain.AIBriefMeta) error {
+	wf, err := o.store.Get(correlationID)
+	if err != nil {
+		return err
+	}
+
+	wf.AIBrief = brief
+	wf.AIBriefMeta = meta
+	wf.UpdatedAt = time.Now()
+
+	if err := o.store.Save(wf); err != nil {
+		return fmt.Errorf("failed to save AI brief: %w", err)
+	}
+
+	o.logger.Debug("AI brief saved",
+		"correlation_id", correlationID,
+		"brief_length", len(brief),
+	)
+
+	return nil
+}
+
 // RecordHumanDecision records a human operator's decision.
 func (o *Orchestrator) RecordHumanDecision(correlationID string, decision *domain.HumanDecision) error {
 	wf, err := o.store.Get(correlationID)

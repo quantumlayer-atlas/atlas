@@ -793,6 +793,14 @@ components:
           items:
             type: string
           description: Reasons why this request requires human approval
+        ai_brief:
+          type: string
+          description: |
+            AI-generated advisory summary to assist human operators.
+            IMPORTANT: This is ADVISORY ONLY and does not affect policy decisions.
+            The brief provides context but the human must make their own decision.
+        ai_brief_meta:
+          $ref: '#/components/schemas/AIBriefMeta'
         created_at:
           type: string
           format: date-time
@@ -877,6 +885,27 @@ components:
           type: string
 
     # =========================================================================
+    # AI Assist Schemas (ADVISORY ONLY)
+    # =========================================================================
+    AIBriefMeta:
+      type: object
+      description: |
+        Metadata about the AI-generated brief.
+        IMPORTANT: AI briefs are ADVISORY ONLY and do not affect policy decisions.
+      properties:
+        provider:
+          type: string
+          enum: [ollama, openai, azure_openai, anthropic]
+          description: AI provider used (sovereign vs commercial)
+        model:
+          type: string
+          description: Model name used for generation
+        latency_ms:
+          type: integer
+          format: int64
+          description: Time taken to generate the brief in milliseconds
+
+    # =========================================================================
     # Audit Schemas
     # =========================================================================
     AuditEventsResponse:
@@ -933,6 +962,11 @@ components:
         - ACTION_FAILED
         - RESPONSE_SENT
         - TRUELAYER_CONNECTED
+        - AIASSIST_APPROVAL_BRIEF_CREATED
+      description: |
+        Audit event types including AI assist events.
+        Note: AIASSIST_APPROVAL_BRIEF_CREATED tracks when AI-generated briefs
+        are created for human operators (ADVISORY ONLY - does not affect policy).
 
     AuditExportResponse:
       type: object

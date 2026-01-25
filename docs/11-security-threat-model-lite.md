@@ -225,9 +225,52 @@ This document identifies security threats relevant to the ATLAS Banking PoC and 
 
 ---
 
-### 6. Availability Threats
+### 6. AI Assist Threats
 
-#### T6.1: Denial of Service
+#### T6.1: AI Prompt Injection via Brief Context
+
+**Threat:** Attacker crafts agent request attempting to manipulate AI-generated brief.
+
+**Impact:** Misleading briefs that could influence human operator decisions.
+
+**Mitigations:**
+- [x] AI is ADVISORY ONLY - never affects policy decisions
+- [x] Privacy-safe context only (no raw PII in prompts)
+- [x] Customer references are hashed before inclusion
+- [x] Payee information is redacted (first 4 chars + ***)
+- [x] Brief explicitly marked as AI-generated in audit trail
+- [x] Human operator makes final decision regardless of brief
+
+#### T6.2: AI Service Denial/Failure
+
+**Threat:** AI service is unavailable or returns errors.
+
+**Impact:** Briefs not generated.
+
+**Mitigations:**
+- [x] Fail-open design: System continues without briefs
+- [x] Strict timeout (default 5 seconds)
+- [x] NoopGenerator fallback when AI disabled/unavailable
+- [x] Errors logged but do not block workflow
+
+#### T6.3: AI Data Exfiltration
+
+**Threat:** Sensitive data sent to external AI provider.
+
+**Impact:** Privacy breach, regulatory violation.
+
+**Mitigations:**
+- [x] Customer reference hashed (only first 8 bytes of SHA256 + "...")
+- [x] No raw account numbers or personal identifiers
+- [x] No tokens or credentials in context
+- [x] Local Ollama option (data stays on-premises)
+- [x] Audit logging of all AI interactions
+
+---
+
+### 7. Availability Threats
+
+#### T7.1: Denial of Service
 
 **Threat:** Attacker floods API with requests.
 
@@ -239,7 +282,7 @@ This document identifies security threats relevant to the ATLAS Banking PoC and 
 - [ ] DDoS protection (production)
 - [ ] Circuit breaker for downstream calls
 
-#### T6.2: Resource Exhaustion
+#### T7.2: Resource Exhaustion
 
 **Threat:** Attacker creates many pending approvals, exhausting storage/connections.
 
@@ -271,8 +314,11 @@ This document identifies security threats relevant to the ATLAS Banking PoC and 
 | T5.1 | High | Medium | High | Yes |
 | T5.2 | High | Low | Medium | Partial |
 | T5.3 | Medium | Low | Low | Yes |
-| T6.1 | Medium | Medium | Medium | Partial |
-| T6.2 | Medium | Low | Low | Yes |
+| T6.1 | Medium | Low | Low | Yes |
+| T6.2 | Low | Medium | Low | Yes |
+| T6.3 | Medium | Low | Low | Yes |
+| T7.1 | Medium | Medium | Medium | Partial |
+| T7.2 | Medium | Low | Low | Yes |
 
 ---
 

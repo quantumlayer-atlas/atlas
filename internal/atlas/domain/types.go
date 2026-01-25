@@ -225,6 +225,13 @@ type Workflow struct {
 	// HumanDecision is the human operator's decision (if required)
 	HumanDecision *HumanDecision `json:"human_decision,omitempty"`
 
+	// AIBrief is an optional AI-generated summary to assist human operators.
+	// IMPORTANT: This is ADVISORY ONLY and does not affect policy decisions.
+	AIBrief string `json:"ai_brief,omitempty"`
+
+	// AIBriefMeta contains metadata about the AI brief generation.
+	AIBriefMeta *AIBriefMeta `json:"ai_brief_meta,omitempty"`
+
 	// Result is the execution result (if completed)
 	Result *ActionResult `json:"result,omitempty"`
 
@@ -235,6 +242,23 @@ type Workflow struct {
 	CreatedAt time.Time  `json:"created_at"`
 	UpdatedAt time.Time  `json:"updated_at"`
 	ExpiresAt *time.Time `json:"expires_at,omitempty"`
+}
+
+// =============================================================================
+// AI Assist Types (ADVISORY ONLY)
+// =============================================================================
+
+// AIBriefMeta contains metadata about the AI brief generation.
+// IMPORTANT: AI briefs are ADVISORY ONLY and do not affect policy decisions.
+type AIBriefMeta struct {
+	// Provider is the AI provider used (ollama, openai, azure_openai, anthropic)
+	Provider string `json:"provider"`
+
+	// Model is the model name used
+	Model string `json:"model"`
+
+	// LatencyMs is how long generation took
+	LatencyMs int64 `json:"latency_ms"`
 }
 
 // =============================================================================

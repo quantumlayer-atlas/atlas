@@ -9,6 +9,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
+	"github.com/quantumlayer/atlas/internal/atlas/aiassist"
 	"github.com/quantumlayer/atlas/internal/atlas/api/gen"
 	"github.com/quantumlayer/atlas/internal/atlas/audit"
 	"github.com/quantumlayer/atlas/internal/atlas/bank"
@@ -25,6 +26,7 @@ type Server struct {
 	orchestrator    *workflow.Orchestrator
 	auditStore      audit.Store
 	bankAdapter     bank.Adapter
+	briefGenerator  aiassist.BriefGenerator
 	trueLayerOAuth  *truelayer.OAuthHandler
 	trueLayerClient *truelayer.Client
 	tokenStore      *truelayer.InMemoryTokenStore
@@ -88,12 +90,16 @@ func NewServer(cfg ServerConfig, logger *slog.Logger) *Server {
 		bankAdapter = bank.NewMockAdapter(logger)
 	}
 
+	// Initialize AI assist brief generator (ADVISORY ONLY - does not affect PDP)
+	briefGenerator := aiassist.NewGeneratorFromEnv(logger)
+
 	return &Server{
 		policyEngine:    policyEngine,
 		veilTransformer: veilTransformer,
 		orchestrator:    orchestrator,
 		auditStore:      auditStore,
 		bankAdapter:     bankAdapter,
+		briefGenerator:  briefGenerator,
 		trueLayerOAuth:  trueLayerOAuth,
 		trueLayerClient: trueLayerClient,
 		tokenStore:      tokenStore,
