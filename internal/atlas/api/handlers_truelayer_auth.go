@@ -69,7 +69,14 @@ func (s *Server) handleTrueLayerCallback(w http.ResponseWriter, r *http.Request)
 			},
 		})
 
-		// Return error response (in production, redirect to error page)
+		// Redirect back to frontend with error
+		if s.frontendURL != "" {
+			redirectURL := s.frontendURL + "/demo?error=" + errCode
+			http.Redirect(w, r, redirectURL, http.StatusFound)
+			return
+		}
+
+		// Fallback: return JSON if no frontend URL configured
 		respondJSON(w, http.StatusOK, map[string]any{
 			"status":  "ERROR",
 			"error":   errCode,
@@ -128,7 +135,14 @@ func (s *Server) handleTrueLayerCallback(w http.ResponseWriter, r *http.Request)
 		"customer_ref", customerRef,
 	)
 
-	// Return success page (in production, redirect to app)
+	// Redirect back to frontend
+	if s.frontendURL != "" {
+		redirectURL := s.frontendURL + "/demo?connected=true&customer_ref=" + customerRef
+		http.Redirect(w, r, redirectURL, http.StatusFound)
+		return
+	}
+
+	// Fallback: return JSON if no frontend URL configured
 	respondJSON(w, http.StatusOK, map[string]any{
 		"status":       "CONNECTED",
 		"customer_ref": customerRef,
@@ -144,11 +158,25 @@ func (s *Server) handleTrueLayerStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Get bank provider info
+	bankProvider, bankEnvironment := s.BankProviderInfo()
+
 	status := s.tokenStore.GetStatus(customerRef)
 
 	response := map[string]any{
-		"customer_ref": status.CustomerRef,
-		"status":       status.Status,
+		"customer_ref":     status.CustomerRef,
+		"status":           status.Status,
+		"use_truelayer":    s.useTrueLayer,
+		"bank_provider":    bankProvider,
+		"bank_environment": bankEnvironment,
+	}
+
+	if s.useTrueLayer {
+		response["mode"] = "real"
+		response["mode_label"] = "TrueLayer " + capitalizeFirst(bankEnvironment) + " (Open Banking)"
+	} else {
+		response["mode"] = "mock"
+		response["mode_label"] = "Mock Data (Simulated)"
 	}
 
 	if status.Status == "CONNECTED" {

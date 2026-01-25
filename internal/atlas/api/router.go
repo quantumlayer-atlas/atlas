@@ -34,6 +34,8 @@ type Server struct {
 	logger          *slog.Logger
 	agentAPIKey     string // Demo API key
 	useTrueLayer    bool   // Use TrueLayer adapter vs mock
+	bankEnvironment string // Bank environment (sandbox, live)
+	frontendURL     string // Frontend URL for redirects after OAuth
 }
 
 // ServerConfig contains configuration for the server.
@@ -46,7 +48,8 @@ type ServerConfig struct {
 	TrueLayerScopes       string
 	TrueLayerAuthURL      string
 	TrueLayerAPIURL       string
-	UseTrueLayer          bool // Use TrueLayer adapter instead of mock
+	UseTrueLayer          bool   // Use TrueLayer adapter instead of mock
+	FrontendURL           string // Frontend URL for redirects after OAuth
 }
 
 // NewServer creates a new API server with all dependencies.
@@ -107,7 +110,17 @@ func NewServer(cfg ServerConfig, logger *slog.Logger) *Server {
 		logger:          logger,
 		agentAPIKey:     cfg.AgentAPIKey,
 		useTrueLayer:    cfg.UseTrueLayer,
+		bankEnvironment: cfg.TrueLayerEnvironment,
+		frontendURL:     cfg.FrontendURL,
 	}
+}
+
+// BankProviderInfo returns information about the active bank provider.
+func (s *Server) BankProviderInfo() (provider string, environment string) {
+	if s.useTrueLayer {
+		return "truelayer", s.bankEnvironment
+	}
+	return "mock", "simulated"
 }
 
 // NewRouter creates the HTTP router with all routes.

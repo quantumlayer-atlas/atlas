@@ -118,7 +118,14 @@ func (h *OAuthHandler) GenerateAuthURL(customerRef string) (string, error) {
 		"state":                 {state},
 		"code_challenge":        {codeChallenge},
 		"code_challenge_method": {"S256"},
-		"providers":             {"uk-ob-all uk-oauth-all"},
+	}
+
+	// Set providers based on environment
+	// Sandbox only supports "mock" provider, production supports UK Open Banking
+	if h.config.Environment == "sandbox" {
+		params.Set("providers", "mock")
+	} else {
+		params.Set("providers", "uk-ob-all uk-oauth-all")
 	}
 
 	h.logger.Info("generated auth URL",

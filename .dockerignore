@@ -1,0 +1,33 @@
+# Git
+.git
+.gitignore
+
+# Build artifacts
+bin/
+*.exe
+coverage.out
+coverage.html
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Documentation (not needed in container)
+docs/
+
+# UI (built separately)
+ui/
+
+# Environment files (secrets - mount at runtime)
+.env
+.env.local
+.env.*.local
+
+# Test files
+*_test.go

@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { agentRequest, getTrueLayerAuthUrl } from "@/lib/api";
+import { useState, useEffect } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { agentRequest, getTrueLayerAuthUrl, truelayerStatus } from "@/lib/api";
 import { getCustomerRef, setCustomerRef, setLastCorrelationId } from "@/lib/storage";
 import type { AgentRequest, AgentResponse } from "@/lib/types";
 import {
@@ -23,6 +23,8 @@ import {
   ChevronDown,
   ChevronUp,
   Check,
+  Database,
+  Link2Off,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -37,6 +39,18 @@ export function AgentActions({ onResponse }: AgentActionsProps) {
   const [lastResponse, setLastResponse] = useState<AgentResponse | null>(null);
   const [copied, setCopied] = useState(false);
   const [showRawResponse, setShowRawResponse] = useState(false);
+
+  // Check TrueLayer status
+  const statusQuery = useQuery({
+    queryKey: ["truelayer-status", customerRef],
+    queryFn: () => truelayerStatus(customerRef),
+    refetchInterval: 15000,
+  });
+
+  const useTrueLayer = statusQuery.data?.use_truelayer ?? false;
+  const isConnected = statusQuery.data?.status === "CONNECTED";
+  const requiresConnection = useTrueLayer && !isConnected;
+  const bankModeLabel = statusQuery.data?.mode_label ?? "Loading...";
 
   const handleCustomerRefChange = (value: string) => {
     setCustomerRefState(value);
@@ -164,41 +178,79 @@ export function AgentActions({ onResponse }: AgentActionsProps) {
         </div>
       </div>
 
+      {/* Connection Required Banner */}
+      {requiresConnection && (
+        <div className="bg-amber/10 border border-amber/30 rounded-xl p-4 flex items-start gap-3 animate-fadeIn">
+          <Link2Off className="h-5 w-5 text-amber flex-shrink-0 mt-0.5" />
+          <div className="flex-1">
+            <p className="text-sm font-medium text-amber">Bank Connection Required</p>
+            <p className="text-xs text-amber/80 mt-1">
+              TrueLayer mode is active. Connect your bank account to run actions with real Open Banking data.
+            </p>
+          </div>
+          <button
+            onClick={openTrueLayerAuth}
+            className="btn-primary h-8 text-xs flex-shrink-0"
+          >
+            <Building2 className="h-3.5 w-3.5 mr-1.5" />
+            Connect Bank
+          </button>
+        </div>
+      )}
+
       {/* Agent Actions */}
       <div className="card">
-        <div className="p-4 border-b border-border">
-          <h3 className="text-sm font-medium text-foreground">Agent Actions</h3>
-          <p className="text-xs text-muted mt-0.5">
-            Simulate requests with different risk levels
-          </p>
+        <div className="p-4 border-b border-border flex items-center justify-between">
+          <div>
+            <h3 className="text-sm font-medium text-foreground">Agent Actions</h3>
+            <p className="text-xs text-muted mt-0.5">
+              Simulate requests with different risk levels
+            </p>
+          </div>
+          {!statusQuery.isLoading && (
+            <div className="flex items-center gap-1.5 text-xs">
+              <Database className="h-3.5 w-3.5 text-muted" />
+              <span className={useTrueLayer ? "text-teal" : "text-muted"}>
+                {bankModeLabel}
+              </span>
+            </div>
+          )}
         </div>
         <div className="p-4">
           <div className="grid grid-cols-3 gap-3">
             <button
               onClick={() => runAction("BALANCE_CHECK")}
-              disabled={mutation.isPending}
-              className="group flex flex-col items-center p-4 rounded-xl border border-border hover:border-teal/40 hover:bg-teal/5 transition-all"
+              disabled={mutation.isPending || requiresConnection}
+              className={`group flex flex-col items-center p-4 rounded-xl border transition-all ${
+                requiresConnection
+                  ? "border-border/50 bg-surface-alt/50 cursor-not-allowed opacity-60"
+                  : "border-border hover:border-teal/40 hover:bg-teal/5"
+              }`}
             >
               {mutation.isPending ? (
                 <Loader2 className="h-5 w-5 animate-spin text-muted" />
               ) : (
-                <Wallet className="h-5 w-5 text-muted group-hover:text-teal transition-colors" />
+                <Wallet className={`h-5 w-5 ${requiresConnection ? "text-muted/50" : "text-muted group-hover:text-teal"} transition-colors`} />
               )}
-              <span className="text-sm font-medium text-foreground mt-2">Balance</span>
+              <span className={`text-sm font-medium mt-2 ${requiresConnection ? "text-muted" : "text-foreground"}`}>Balance</span>
               <span className="badge-low text-[10px] mt-1.5">LOW</span>
             </button>
 
             <button
               onClick={() => runAction("TRANSACTIONS", { days: 30 })}
-              disabled={mutation.isPending}
-              className="group flex flex-col items-center p-4 rounded-xl border border-border hover:border-amber/40 hover:bg-amber/5 transition-all"
+              disabled={mutation.isPending || requiresConnection}
+              className={`group flex flex-col items-center p-4 rounded-xl border transition-all ${
+                requiresConnection
+                  ? "border-border/50 bg-surface-alt/50 cursor-not-allowed opacity-60"
+                  : "border-border hover:border-amber/40 hover:bg-amber/5"
+              }`}
             >
               {mutation.isPending ? (
                 <Loader2 className="h-5 w-5 animate-spin text-muted" />
               ) : (
-                <Receipt className="h-5 w-5 text-muted group-hover:text-amber transition-colors" />
+                <Receipt className={`h-5 w-5 ${requiresConnection ? "text-muted/50" : "text-muted group-hover:text-amber"} transition-colors`} />
               )}
-              <span className="text-sm font-medium text-foreground mt-2">Transactions</span>
+              <span className={`text-sm font-medium mt-2 ${requiresConnection ? "text-muted" : "text-foreground"}`}>Transactions</span>
               <span className="badge-medium text-[10px] mt-1.5">MEDIUM</span>
             </button>
 
@@ -210,15 +262,19 @@ export function AgentActions({ onResponse }: AgentActionsProps) {
                   to_account_hint: "Demo Payee",
                 })
               }
-              disabled={mutation.isPending}
-              className="group flex flex-col items-center p-4 rounded-xl border border-coral/30 bg-coral/5 hover:border-coral/50 hover:bg-coral/10 transition-all"
+              disabled={mutation.isPending || requiresConnection}
+              className={`group flex flex-col items-center p-4 rounded-xl border transition-all ${
+                requiresConnection
+                  ? "border-border/50 bg-surface-alt/50 cursor-not-allowed opacity-60"
+                  : "border-coral/30 bg-coral/5 hover:border-coral/50 hover:bg-coral/10"
+              }`}
             >
               {mutation.isPending ? (
                 <Loader2 className="h-5 w-5 animate-spin text-coral/60" />
               ) : (
-                <Send className="h-5 w-5 text-coral group-hover:text-coral/80 transition-colors" />
+                <Send className={`h-5 w-5 ${requiresConnection ? "text-muted/50" : "text-coral group-hover:text-coral/80"} transition-colors`} />
               )}
-              <span className="text-sm font-medium text-coral mt-2">Payment</span>
+              <span className={`text-sm font-medium mt-2 ${requiresConnection ? "text-muted" : "text-coral"}`}>Payment</span>
               <span className="badge-high text-[10px] mt-1.5">HIGH</span>
             </button>
           </div>
@@ -278,8 +334,18 @@ export function AgentActions({ onResponse }: AgentActionsProps) {
 
             {/* Result */}
             {lastResponse.result && (
-              <div className="pt-3 border-t border-border">
+              <div className="pt-3 border-t border-border space-y-2">
                 {formatResult(lastResponse)}
+                {/* Data Source Label */}
+                {lastResponse.data_source && (
+                  <div className="flex items-center gap-1.5 text-xs pt-2">
+                    <Database className="h-3 w-3 text-muted" />
+                    <span className="text-muted">Source:</span>
+                    <span className={lastResponse.data_source.provider === "truelayer" ? "text-teal font-medium" : "text-muted"}>
+                      {lastResponse.data_source.label}
+                    </span>
+                  </div>
+                )}
               </div>
             )}
 

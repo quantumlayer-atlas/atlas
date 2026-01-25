@@ -82,6 +82,9 @@ function SystemStatus() {
 
   const backendOk = !healthQuery.isLoading && !healthQuery.isError;
   const tlConnected = truelayerQuery.data?.status === "CONNECTED";
+  const useTrueLayer = truelayerQuery.data?.use_truelayer ?? false;
+  const bankModeLabel = truelayerQuery.data?.mode_label ?? "Loading...";
+  const bankMode = truelayerQuery.data?.mode ?? "mock";
 
   const aiProvider =
     typeof window !== "undefined"
@@ -89,9 +92,9 @@ function SystemStatus() {
       : undefined;
   const aiMode = getProviderMode(aiProvider);
 
-  // Overall status
-  const allOk = backendOk && tlConnected;
-  const hasWarning = backendOk && !tlConnected;
+  // Overall status - when using TrueLayer, connection is required
+  const allOk = backendOk && (!useTrueLayer || tlConnected);
+  const hasWarning = backendOk && useTrueLayer && !tlConnected;
 
   return (
     <div className="relative">
@@ -128,10 +131,17 @@ function SystemStatus() {
                 detail={backendOk ? "Healthy" : "Unreachable"}
               />
               <StatusRow
-                label="TrueLayer"
-                status={truelayerQuery.isLoading ? "loading" : tlConnected ? "ok" : "warning"}
-                detail={tlConnected ? "Connected" : "Not linked"}
+                label="Bank Data"
+                status={truelayerQuery.isLoading ? "loading" : bankMode === "real" ? "ok" : "warning"}
+                detail={bankModeLabel}
               />
+              {useTrueLayer && (
+                <StatusRow
+                  label="Connection"
+                  status={truelayerQuery.isLoading ? "loading" : tlConnected ? "ok" : "warning"}
+                  detail={tlConnected ? "Bank Linked" : "Not Connected"}
+                />
+              )}
               <StatusRow
                 label="AI Assist"
                 status={aiMode === "disabled" ? "off" : "ok"}

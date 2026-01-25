@@ -88,11 +88,26 @@ type AgentResponse struct {
 	// Result contains the action result (if completed)
 	Result *ActionResult `json:"result,omitempty"`
 
+	// DataSource indicates where the bank data came from
+	DataSource *DataSourceInfo `json:"data_source,omitempty"`
+
 	// Next contains URLs for follow-up actions
 	Next *NextActions `json:"next,omitempty"`
 
 	// Error contains error details if failed
 	Error *ErrorInfo `json:"error,omitempty"`
+}
+
+// DataSourceInfo indicates the origin of the bank data.
+type DataSourceInfo struct {
+	// Provider is the bank data provider (truelayer, mock)
+	Provider string `json:"provider"`
+
+	// Environment is the provider environment (sandbox, live, simulated)
+	Environment string `json:"environment"`
+
+	// Label is a human-readable description
+	Label string `json:"label"`
 }
 
 // DecisionInfo contains details about the policy decision.

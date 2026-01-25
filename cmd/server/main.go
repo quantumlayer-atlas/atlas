@@ -58,6 +58,7 @@ func main() {
 		TrueLayerAuthURL:      cfg.TrueLayerAuthURL,
 		TrueLayerAPIURL:       cfg.TrueLayerAPIURL,
 		UseTrueLayer:          cfg.UseTrueLayer,
+		FrontendURL:           cfg.FrontendURL,
 	}, logger)
 
 	// Create router
@@ -117,27 +118,75 @@ type Config struct {
 	TrueLayerAuthURL      string
 	TrueLayerAPIURL       string
 	UseTrueLayer          bool
+	FrontendURL           string
 }
 
 // loadConfig loads configuration from environment variables.
+// FAIL-FAST: If USE_TRUELAYER=true but credentials are missing, exits immediately.
 func loadConfig() Config {
-	// Determine if TrueLayer should be used (when client ID is configured)
+	logger := slog.Default()
+
+	// Read USE_TRUELAYER flag (authoritative switch for bank provider)
+	useTrueLayerEnv := getEnv("USE_TRUELAYER", "false")
+	useTrueLayer := useTrueLayerEnv == "true"
+
 	tlClientID := getEnv("TRUELAYER_CLIENT_ID", "")
-	useTrueLayer := tlClientID != "" && getEnv("USE_TRUELAYER", "false") == "true"
+	tlClientSecret := getEnv("TRUELAYER_CLIENT_SECRET", "")
+	tlEnvironment := getEnv("TRUELAYER_ENV", "sandbox")
+
+	// FAIL-FAST: If USE_TRUELAYER=true, credentials MUST be present
+	if useTrueLayer {
+		missing := []string{}
+		if tlClientID == "" {
+			missing = append(missing, "TRUELAYER_CLIENT_ID")
+		}
+		if tlClientSecret == "" {
+			missing = append(missing, "TRUELAYER_CLIENT_SECRET")
+		}
+		if len(missing) > 0 {
+			logger.Error("FATAL: USE_TRUELAYER=true but required credentials are missing",
+				"missing_vars", missing,
+			)
+			logger.Error("Set the following environment variables or set USE_TRUELAYER=false")
+			os.Exit(1)
+		}
+		logger.Info("=================================================")
+		logger.Info("  Bank Provider: TrueLayer " + capitalizeFirst(tlEnvironment))
+		logger.Info("  Mode: REAL Open Banking Data")
+		logger.Info("  Client ID: " + tlClientID[:20] + "...")
+		logger.Info("=================================================")
+	} else {
+		logger.Info("=================================================")
+		logger.Info("  Bank Provider: Mock Adapter")
+		logger.Info("  Mode: Simulated Data (no TrueLayer)")
+		logger.Info("=================================================")
+	}
 
 	return Config{
 		Port:                  getEnv("ATLAS_PORT", defaultPort),
 		Environment:           getEnv("ATLAS_ENV", "development"),
 		AgentAPIKey:           getEnv("DEMO_AGENT_API_KEY", "demo_key_12345"),
 		TrueLayerClientID:     tlClientID,
-		TrueLayerClientSecret: getEnv("TRUELAYER_CLIENT_SECRET", ""),
+		TrueLayerClientSecret: tlClientSecret,
 		TrueLayerRedirectURI:  getEnv("TRUELAYER_REDIRECT_URI", "http://localhost:8080/v1/truelayer/auth/callback"),
-		TrueLayerEnvironment:  getEnv("TRUELAYER_ENV", "sandbox"),
+		TrueLayerEnvironment:  tlEnvironment,
 		TrueLayerScopes:       getEnv("TRUELAYER_SCOPES", "accounts balance transactions"),
 		TrueLayerAuthURL:      getEnv("TRUELAYER_AUTH_URL", ""),
 		TrueLayerAPIURL:       getEnv("TRUELAYER_API_URL", ""),
 		UseTrueLayer:          useTrueLayer,
+		FrontendURL:           getEnv("FRONTEND_URL", ""),
 	}
+}
+
+// capitalizeFirst capitalizes the first letter of a string.
+func capitalizeFirst(s string) string {
+	if len(s) == 0 {
+		return s
+	}
+	if s[0] >= 'a' && s[0] <= 'z' {
+		return string(s[0]-32) + s[1:]
+	}
+	return s
 }
 
 // getEnv returns an environment variable or a default value.

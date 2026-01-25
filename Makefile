@@ -1,12 +1,17 @@
-.PHONY: run build test clean lint fmt openapi-gen openapi-validate
+.PHONY: run build test clean lint fmt openapi-gen openapi-validate docker-build docker-up docker-down docker-logs docker-restart
 
 # Default target
 all: build
 
-# Run the server
+# Run the server (loads .env if present)
 run:
 	@echo "Starting ATLAS server..."
-	go run cmd/server/main.go
+	@if [ -f .env ]; then \
+		echo "Loading .env file..."; \
+		set -a && . ./.env && set +a && go run cmd/server/main.go; \
+	else \
+		go run cmd/server/main.go; \
+	fi
 
 # Build the binary
 build:
@@ -120,6 +125,44 @@ ui-build:
 	@echo "Building UI for production..."
 	cd ui && npm run build
 
+# =============================================================================
+# Docker Targets
+# =============================================================================
+
+.PHONY: docker-build docker-up docker-down docker-logs
+
+# Build Docker images
+docker-build:
+	@echo "Building Docker images..."
+	docker compose build
+
+# Start containers
+docker-up:
+	@echo "Starting containers..."
+	docker compose up -d
+	@echo ""
+	@echo "Services starting:"
+	@echo "  API: http://localhost:8080"
+	@echo "  UI:  http://localhost:3000"
+	@echo ""
+	@echo "Run 'make docker-logs' to view logs"
+
+# Stop containers
+docker-down:
+	@echo "Stopping containers..."
+	docker compose down
+
+# View logs
+docker-logs:
+	docker compose logs -f
+
+# Rebuild and restart
+docker-restart: docker-down docker-build docker-up
+
+# =============================================================================
+# Help
+# =============================================================================
+
 # Help
 help:
 	@echo "Available targets:"
@@ -137,6 +180,13 @@ help:
 	@echo "  ui-install      - Install UI dependencies"
 	@echo "  ui              - Run UI development server"
 	@echo "  ui-build        - Build UI for production"
+	@echo ""
+	@echo "Docker targets:"
+	@echo "  docker-build    - Build Docker images"
+	@echo "  docker-up       - Start containers"
+	@echo "  docker-down     - Stop containers"
+	@echo "  docker-logs     - View container logs"
+	@echo "  docker-restart  - Rebuild and restart containers"
 	@echo ""
 	@echo "OpenAPI targets:"
 	@echo "  openapi-gen     - Generate Go code from OpenAPI spec"

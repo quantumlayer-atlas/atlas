@@ -59,11 +59,18 @@ export interface ErrorInfo {
   correlation_id?: string;
 }
 
+export interface DataSource {
+  provider: string;
+  environment: string;
+  label: string;
+}
+
 export interface AgentResponse {
   correlation_id: string;
   status: RequestStatus;
   decision?: Decision;
   result?: Result;
+  data_source?: DataSource;
   next?: NextActions;
   error?: ErrorInfo;
 }
@@ -169,11 +176,18 @@ export interface AuditExportResponse {
 
 export interface TrueLayerStatusResponse {
   customer_ref: string;
-  status: "CONNECTED" | "NOT_CONNECTED";
+  status: "CONNECTED" | "NOT_CONNECTED" | "EXPIRED";
+  use_truelayer: boolean;
+  bank_provider: string;
+  bank_environment: string;
+  mode: "real" | "mock";
+  mode_label: string;
   connected_at?: string;
   expires_at?: string;
   scopes?: string[];
+  provider?: string;
   connect_url?: string;
+  message?: string;
 }
 
 export interface ErrorResponse {

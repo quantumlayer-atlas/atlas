@@ -59,6 +59,49 @@ curl http://localhost:8080/health
 
 ---
 
+## Docker Quick Start
+
+Run both backend and UI with Docker Compose:
+
+```bash
+# Build and start containers
+docker compose up --build -d
+
+# Verify services
+curl http://localhost:8080/health  # API
+open http://localhost:3000         # UI
+```
+
+**Environment Variables:**
+
+Create a `.env` file with your configuration:
+
+```bash
+# TrueLayer (required for real Open Banking data)
+USE_TRUELAYER=true
+TRUELAYER_CLIENT_ID=sandbox-your-client-id
+TRUELAYER_CLIENT_SECRET=your-secret
+TRUELAYER_ENV=sandbox
+TRUELAYER_REDIRECT_URI=https://your-callback-url/v1/truelayer/auth/callback
+
+# Optional: AI Assist
+AIASSIST_ENABLED=false
+```
+
+**Makefile targets:**
+
+```bash
+make docker-build    # Build images
+make docker-up       # Start containers
+make docker-down     # Stop containers
+make docker-logs     # View logs
+make docker-restart  # Rebuild and restart
+```
+
+**Note:** For TrueLayer OAuth to work, the redirect URI must be HTTPS. For local development, use [ngrok](https://ngrok.com) or deploy to a cloud provider. See [Azure Container Apps deployment](docs/azure-container-apps.md).
+
+---
+
 ## Example API Calls
 
 ### 1. Balance Check (LOW Risk → Immediate Allow)
@@ -239,7 +282,101 @@ curl "http://localhost:8080/v1/truelayer/status?customer_ref=cust_demo_001"
 2. Configure credentials in `.env`
 3. Set `USE_TRUELAYER=true`
 
-### 8. AI-Assisted Approval Briefs (Optional)
+### 8. TrueLayer Sandbox Demo (Real Open Banking Data)
+
+ATLAS can be configured to use **real TrueLayer Sandbox data** instead of mock data. This provides an authentic Open Banking experience for demos.
+
+#### Prerequisites
+
+1. **TrueLayer Sandbox Account** - Register at https://console.truelayer.com
+2. **Sandbox Credentials** - Create an application in the sandbox environment
+
+#### Environment Setup
+
+Create a `.env` file with your TrueLayer credentials:
+
+```bash
+# .env
+USE_TRUELAYER=true                        # REQUIRED: Enables real TrueLayer mode
+TRUELAYER_CLIENT_ID=sandbox-yourapp-xxxxx  # Your TrueLayer client ID
+TRUELAYER_CLIENT_SECRET=your-secret-here   # Your TrueLayer client secret
+TRUELAYER_ENV=sandbox                      # Use 'sandbox' for demos
+TRUELAYER_REDIRECT_URI=http://localhost:8080/v1/truelayer/auth/callback
+```
+
+#### Start ATLAS with TrueLayer
+
+```bash
+# Backend will validate credentials and fail-fast if missing
+make run
+
+# You should see in logs:
+# Bank Provider: TrueLayer Sandbox
+# Mode: REAL Open Banking Data
+```
+
+#### Demo Flow
+
+1. **Start Backend & UI**
+   ```bash
+   # Terminal 1
+   make run
+
+   # Terminal 2
+   cd ui && npm run dev
+   ```
+
+2. **Open Demo Console** - Navigate to http://localhost:3000/demo
+
+3. **Connect Bank Account**
+   - Click "Connect Bank" button
+   - TrueLayer redirects to sandbox bank selection
+   - Use sandbox credentials: **john** / **doe**
+   - Complete authorization
+
+4. **Run Agent Actions**
+   - After connecting, action buttons become active
+   - Results show "Source: TrueLayer Sandbox (Open Banking)"
+   - All data comes from TrueLayer's simulated bank accounts
+
+5. **View Audit Trail**
+   - Navigate to /demo/audit
+   - All events include `bank_provider: truelayer` and `bank_environment: sandbox`
+
+#### Connection Requirements
+
+When `USE_TRUELAYER=true`:
+- **Actions are blocked** until a bank connection is established
+- The UI shows a prominent "Bank Connection Required" banner
+- Action buttons are disabled until connected
+- API returns HTTP 409 if connection is missing:
+
+```json
+{
+  "error": {
+    "code": "BANK_NOT_CONNECTED",
+    "message": "No bank account connected via TrueLayer. Please connect your bank first."
+  }
+}
+```
+
+#### Validation
+
+ATLAS validates your setup at startup:
+- If `USE_TRUELAYER=true` but credentials are missing, **server will not start**
+- Clear error message indicates which variables are missing
+
+#### Mock Mode (Default)
+
+When `USE_TRUELAYER=false` (default):
+- Uses simulated mock data
+- No bank connection required
+- Results show "Source: Mock Data (Simulated)"
+- Great for development and quick testing
+
+---
+
+### 9. AI-Assisted Approval Briefs (Optional)
 
 When human approval is required, ATLAS can optionally generate an AI brief to help the operator understand the context. **This is ADVISORY ONLY - it does not affect policy decisions.**
 
@@ -566,6 +703,26 @@ cp .env.example .env
 
 ---
 
+## Azure Deployment
+
+Deploy ATLAS to Azure Container Apps for production use with stable HTTPS endpoints:
+
+```bash
+# Quick deploy (after configuring variables)
+./deploy-azure.sh
+```
+
+**Key benefits:**
+- Stable HTTPS URLs for TrueLayer OAuth callbacks
+- Auto-scaling based on traffic
+- Managed infrastructure
+
+**See:** [Azure Container Apps Deployment Guide](docs/azure-container-apps.md)
+
+**Note:** Tokens are stored in-memory for this PoC. If the API container restarts, users will need to reconnect their bank accounts. For production, implement persistent token storage.
+
+---
+
 ## Documentation
 
 Full documentation is available in the `docs/` folder:
@@ -577,6 +734,7 @@ Full documentation is available in the `docs/` folder:
 - [API Spec](docs/05-api-spec.md) - Complete API documentation
 - [Policy Engine](docs/07-policy-engine.md) - Policy rules documentation
 - [VEIL-lite](docs/08-veil-lite.md) - Privacy transformations
+- [Azure Container Apps](docs/azure-container-apps.md) - Cloud deployment guide
 
 ---
 

@@ -18,10 +18,11 @@ import (
 //
 // CRITICAL FLOW:
 // 1. Validate request (agent input is UNTRUSTED)
-// 2. Create workflow
-// 3. Classify intent (DETERMINISTIC)
-// 4. Apply policy (DETERMINISTIC - no AI)
-// 5. Execute based on decision:
+// 2. Check bank connection (if using TrueLayer)
+// 3. Create workflow
+// 4. Classify intent (DETERMINISTIC)
+// 5. Apply policy (DETERMINISTIC - no AI)
+// 6. Execute based on decision:
 //   - ALLOW: Execute immediately
 //   - ALLOW_WITH_OBLIGATIONS: Execute + apply VEIL
 //   - REQUIRE_HUMAN: Queue for approval
@@ -46,6 +47,26 @@ func (s *Server) handleAgentRequest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// ENFORCE: If using TrueLayer, check connection before proceeding
+	if s.useTrueLayer {
+		connected, err := s.bankAdapter.IsConnected(ctx, req.CustomerRef)
+		if err != nil {
+			s.logger.Error("failed to check bank connection",
+				"error", err,
+				"customer_ref", req.CustomerRef,
+			)
+		}
+		if !connected {
+			s.logger.Warn("TrueLayer connection required but not found",
+				"customer_ref", req.CustomerRef,
+				"action_type", req.Input.Type,
+			)
+			respondError(w, http.StatusConflict, "BANK_NOT_CONNECTED",
+				"No bank account connected via TrueLayer. Please connect your bank first.")
+			return
+		}
+	}
+
 	// Create workflow
 	wf, err := s.orchestrator.CreateWorkflow(&req)
 	if err != nil {
@@ -56,6 +77,9 @@ func (s *Server) handleAgentRequest(w http.ResponseWriter, r *http.Request) {
 
 	correlationID := wf.CorrelationID
 
+	// Get bank provider info for audit
+	bankProvider, bankEnvironment := s.BankProviderInfo()
+
 	// Log request received (audit errors are non-fatal)
 	_ = s.auditStore.Append(&audit.Event{
 		CorrelationID: correlationID,
@@ -63,8 +87,10 @@ func (s *Server) handleAgentRequest(w http.ResponseWriter, r *http.Request) {
 		AgentID:       req.AgentID,
 		CustomerRef:   req.CustomerRef,
 		Payload: map[string]any{
-			"input_type": req.Input.Type,
-			"params":     req.Input.Params,
+			"input_type":       req.Input.Type,
+			"params":           req.Input.Params,
+			"bank_provider":    bankProvider,
+			"bank_environment": bankEnvironment,
 		},
 	})
 
@@ -98,15 +124,17 @@ func (s *Server) handleAgentRequest(w http.ResponseWriter, r *http.Request) {
 		Type:          audit.EventDecisionMade,
 		AgentID:       req.AgentID,
 		Payload: map[string]any{
-			"risk":    decision.Risk,
-			"outcome": decision.Outcome,
-			"reason":  decision.Reason,
-			"rules":   decision.MatchedRules,
+			"risk":             decision.Risk,
+			"outcome":          decision.Outcome,
+			"reason":           decision.Reason,
+			"rules":            decision.MatchedRules,
+			"bank_provider":    bankProvider,
+			"bank_environment": bankEnvironment,
 		},
 	})
 
 	// Process based on decision
-	response := s.processDecision(ctx, correlationID, &req, decision)
+	response := s.processDecision(ctx, correlationID, &req, decision, bankProvider, bankEnvironment)
 
 	// Log response (audit errors are non-fatal)
 	_ = s.auditStore.Append(&audit.Event{
@@ -128,13 +156,26 @@ func (s *Server) handleAgentRequest(w http.ResponseWriter, r *http.Request) {
 }
 
 // processDecision executes the appropriate action based on policy decision.
-func (s *Server) processDecision(ctx context.Context, correlationID string, req *domain.AgentRequest, decision *domain.PolicyDecision) *domain.AgentResponse {
+func (s *Server) processDecision(ctx context.Context, correlationID string, req *domain.AgentRequest, decision *domain.PolicyDecision, bankProvider, bankEnvironment string) *domain.AgentResponse {
+	// Build data source label
+	var dataSourceLabel string
+	if bankProvider == "truelayer" {
+		dataSourceLabel = fmt.Sprintf("TrueLayer %s (Open Banking)", capitalizeFirst(bankEnvironment))
+	} else {
+		dataSourceLabel = "Mock Data (Simulated)"
+	}
+
 	response := &domain.AgentResponse{
 		CorrelationID: correlationID,
 		Decision: &domain.DecisionInfo{
 			Risk:          decision.Risk,
 			PolicyOutcome: decision.Outcome,
 			Reason:        decision.Reason,
+		},
+		DataSource: &domain.DataSourceInfo{
+			Provider:    bankProvider,
+			Environment: bankEnvironment,
+			Label:       dataSourceLabel,
 		},
 	}
 
@@ -173,6 +214,17 @@ func (s *Server) processDecision(ctx context.Context, correlationID string, req 
 	}
 }
 
+// capitalizeFirst capitalizes the first letter of a string.
+func capitalizeFirst(s string) string {
+	if len(s) == 0 {
+		return s
+	}
+	if s[0] >= 'a' && s[0] <= 'z' {
+		return string(s[0]-32) + s[1:]
+	}
+	return s
+}
+
 // executeAllow executes a LOW risk action immediately.
 func (s *Server) executeAllow(ctx context.Context, correlationID string, req *domain.AgentRequest, response *domain.AgentResponse) *domain.AgentResponse {
 	_ = s.orchestrator.TransitionTo(correlationID, domain.StateExecuting)
@@ -202,12 +254,17 @@ func (s *Server) executeAllow(ctx context.Context, correlationID string, req *do
 	response.Result = result
 	_ = s.orchestrator.SetResult(correlationID, result)
 
+	// Get bank info for audit
+	bankProvider, bankEnvironment := s.BankProviderInfo()
+
 	_ = s.auditStore.Append(&audit.Event{
 		CorrelationID: correlationID,
 		Type:          audit.EventActionExecuted,
 		AgentID:       req.AgentID,
 		Payload: map[string]any{
-			"result_type": result.Type,
+			"result_type":      result.Type,
+			"bank_provider":    bankProvider,
+			"bank_environment": bankEnvironment,
 		},
 	})
 
@@ -243,12 +300,17 @@ func (s *Server) executeWithObligations(ctx context.Context, correlationID strin
 	response.Result = result
 	_ = s.orchestrator.SetResult(correlationID, result)
 
+	// Get bank info for audit
+	bankProvider, bankEnvironment := s.BankProviderInfo()
+
 	_ = s.auditStore.Append(&audit.Event{
 		CorrelationID: correlationID,
 		Type:          audit.EventVeilApplied,
 		AgentID:       req.AgentID,
 		Payload: map[string]any{
-			"obligations": obligations,
+			"obligations":      obligations,
+			"bank_provider":    bankProvider,
+			"bank_environment": bankEnvironment,
 		},
 	})
 
@@ -257,7 +319,9 @@ func (s *Server) executeWithObligations(ctx context.Context, correlationID strin
 		Type:          audit.EventActionExecuted,
 		AgentID:       req.AgentID,
 		Payload: map[string]any{
-			"result_type": result.Type,
+			"result_type":      result.Type,
+			"bank_provider":    bankProvider,
+			"bank_environment": bankEnvironment,
 		},
 	})
 
