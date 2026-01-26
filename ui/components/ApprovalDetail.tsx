@@ -10,6 +10,7 @@ import {
   formatTimestamp,
   getProviderLabel,
   truncateCorrelationId,
+  getProviderCategory,
 } from "@/lib/utils";
 import {
   Loader2,
@@ -191,6 +192,49 @@ export function ApprovalDetail({
         </div>
       )}
 
+      {/* AI Effective Banner */}
+      {details.ai_brief ? (
+        <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-purple-500/5 border border-purple-500/20">
+          <Cpu className="h-5 w-5 text-purple-500 flex-shrink-0" />
+          <div className="flex-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-sm font-semibold text-purple-600 dark:text-purple-400">
+                AI Effective: ON
+              </span>
+              {details.ai_brief_meta && (
+                <span className="text-xs text-purple-500/80">
+                  {getProviderCategory(details.ai_brief_meta.provider)} · {details.ai_brief_meta.model} · {details.ai_brief_meta.latency_ms}ms
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : details.ai_brief_meta?.disabled_reason === "AI_DISABLED" ? (
+        <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-surface-alt border border-border">
+          <Cpu className="h-5 w-5 text-muted flex-shrink-0" />
+          <div className="flex-1">
+            <span className="text-sm font-semibold text-muted">
+              AI Effective: OFF
+            </span>
+            <span className="text-xs text-muted ml-2">
+              (Deterministic only)
+            </span>
+          </div>
+        </div>
+      ) : details.ai_brief_meta?.disabled_reason === "AI_ERROR" ? (
+        <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-amber/5 border border-amber/20">
+          <AlertTriangle className="h-5 w-5 text-amber flex-shrink-0" />
+          <div className="flex-1">
+            <span className="text-sm font-semibold text-amber">
+              AI Effective: ON (Brief Unavailable)
+            </span>
+            <span className="text-xs text-amber/70 ml-2">
+              Timeout or error
+            </span>
+          </div>
+        </div>
+      ) : null}
+
       {/* AI Brief (Advisory Only) */}
       {details.ai_brief && (
         <div className="border border-purple-500/20 bg-purple-500/5 dark:bg-purple-500/10 rounded-xl p-5">
@@ -220,16 +264,19 @@ export function ApprovalDetail({
       {/* AI Brief Disabled Notice */}
       {!details.ai_brief && details.ai_brief_meta?.disabled_reason === "AI_DISABLED" && (
         <div className="border border-border bg-surface-alt rounded-xl p-5">
-          <div className="flex items-center gap-3">
+          <div className="flex items-start gap-3">
             <div className="w-8 h-8 rounded-lg bg-muted/20 flex items-center justify-center flex-shrink-0">
               <Cpu className="h-4 w-4 text-muted" />
             </div>
             <div>
-              <p className="text-sm font-medium text-muted">
-                AI brief not generated
+              <p className="text-sm font-medium text-foreground">
+                AI Assist is disabled for this request
               </p>
-              <p className="text-xs text-muted/70 mt-0.5">
-                AI Assist is currently OFF. Enable it in the dashboard to generate advisory briefs.
+              <p className="text-xs text-muted mt-1">
+                Policy remains deterministic; you can approve or reject normally.
+              </p>
+              <p className="text-[10px] text-muted/70 mt-2 italic">
+                AI is advisory only. Policy decisions are deterministic and auditable.
               </p>
             </div>
           </div>
@@ -239,16 +286,19 @@ export function ApprovalDetail({
       {/* AI Brief Error Notice */}
       {!details.ai_brief && details.ai_brief_meta?.disabled_reason === "AI_ERROR" && (
         <div className="border border-amber/20 bg-amber/5 dark:bg-amber/10 rounded-xl p-5">
-          <div className="flex items-center gap-3">
+          <div className="flex items-start gap-3">
             <div className="w-8 h-8 rounded-lg bg-amber/20 flex items-center justify-center flex-shrink-0">
               <AlertTriangle className="h-4 w-4 text-amber" />
             </div>
             <div>
               <p className="text-sm font-medium text-amber">
-                AI brief generation failed
+                AI Assist enabled, but brief unavailable
               </p>
-              <p className="text-xs text-amber/70 mt-0.5">
-                The AI service encountered an error. Approval workflow continues normally.
+              <p className="text-xs text-amber/70 mt-1">
+                The AI service timed out or encountered an error. Decisions are unaffected.
+              </p>
+              <p className="text-[10px] text-muted/70 mt-2 italic">
+                AI is advisory only. Policy decisions are deterministic and auditable.
               </p>
             </div>
           </div>

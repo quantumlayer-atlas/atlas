@@ -152,9 +152,19 @@ export interface AuditEvent {
   agent_id?: string;
   customer_ref?: string;
   human_id?: string;
-  payload?: Record<string, unknown>;
+  payload?: AuditEventPayload;
   prev_hash?: string;
   hash?: string;
+}
+
+// Typed audit event payload for AI-related fields
+export interface AuditEventPayload {
+  ai_global_enabled?: boolean;
+  ai_effective_enabled?: boolean;
+  ai_effective_source?: "global" | "header" | string;
+  ai_brief_meta?: AIBriefMeta;
+  // Allow other fields
+  [key: string]: unknown;
 }
 
 export interface AuditEventsResponse {

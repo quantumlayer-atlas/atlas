@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { auditEvents } from "@/lib/api";
 import type { AuditEvent } from "@/lib/types";
-import { formatTimestamp } from "@/lib/utils";
+import { formatTimestamp, getAISourceLabel } from "@/lib/utils";
 import {
   Loader2,
   FileText,
@@ -60,6 +60,11 @@ function TimelineItem({ event, isLast }: TimelineItemProps) {
   );
   const label = eventLabels[event.event_type] || event.event_type;
 
+  // Extract AI info from payload
+  const aiEffective = event.payload?.ai_effective_enabled;
+  const aiSource = event.payload?.ai_effective_source;
+  const hasAiInfo = aiEffective !== undefined;
+
   return (
     <div className="relative flex gap-4">
       {/* Timeline line */}
@@ -75,10 +80,31 @@ function TimelineItem({ event, isLast }: TimelineItemProps) {
       {/* Content */}
       <div className="flex-1 pb-6">
         <div className="flex items-start justify-between gap-2">
-          <div>
-            <p className="font-medium text-sm text-foreground">{label}</p>
+          <div className="flex-1">
+            <div className="flex items-center gap-2">
+              <p className="font-medium text-sm text-foreground">{label}</p>
+              {/* AI Badge */}
+              {hasAiInfo && (
+                <span
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium ${
+                    aiEffective
+                      ? "bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20"
+                      : "bg-surface-alt text-muted border border-border"
+                  }`}
+                  title={aiSource ? `Source: ${getAISourceLabel(aiSource)}` : undefined}
+                >
+                  <Cpu className="h-2.5 w-2.5" />
+                  {aiEffective ? "AI ON" : "AI OFF"}
+                </span>
+              )}
+            </div>
             <p className="text-xs text-muted mt-0.5">
               {formatTimestamp(event.timestamp)}
+              {aiSource && hasAiInfo && (
+                <span className="ml-2 text-[10px]">
+                  (source: {aiSource})
+                </span>
+              )}
             </p>
           </div>
           {event.payload && Object.keys(event.payload).length > 0 && (
@@ -186,9 +212,46 @@ export function AuditTimeline({ correlationId }: AuditTimelineProps) {
     );
   }
 
+  // Extract AI summary from events
+  const aiInfo = events.reduce(
+    (acc, event) => {
+      if (event.payload?.ai_effective_enabled !== undefined) {
+        acc.hasAiInfo = true;
+        acc.aiEffective = event.payload.ai_effective_enabled as boolean;
+        acc.aiSource = event.payload.ai_effective_source as string;
+      }
+      return acc;
+    },
+    { hasAiInfo: false, aiEffective: false, aiSource: "" }
+  );
+
   return (
-    <div className="space-y-2">
-      <div className="text-sm text-muted mb-5">
+    <div className="space-y-4">
+      {/* AI Summary Strip */}
+      {aiInfo.hasAiInfo && (
+        <div className={`flex items-center gap-3 px-4 py-2.5 rounded-lg ${
+          aiInfo.aiEffective
+            ? "bg-purple-500/5 border border-purple-500/20"
+            : "bg-surface-alt border border-border"
+        }`}>
+          <Cpu className={`h-4 w-4 ${aiInfo.aiEffective ? "text-purple-500" : "text-muted"}`} />
+          <div className="flex items-center gap-2 text-sm">
+            <span className={`font-medium ${aiInfo.aiEffective ? "text-purple-600 dark:text-purple-400" : "text-muted"}`}>
+              AI Effective in this workflow:
+            </span>
+            <span className={`font-semibold ${aiInfo.aiEffective ? "text-purple-600 dark:text-purple-400" : "text-foreground"}`}>
+              {aiInfo.aiEffective ? "ON" : "OFF"}
+            </span>
+            {aiInfo.aiSource && (
+              <span className="text-xs text-muted">
+                (source: {aiInfo.aiSource})
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="text-sm text-muted">
         {events.length} event{events.length !== 1 ? "s" : ""} recorded
       </div>
       <div className="pl-1">

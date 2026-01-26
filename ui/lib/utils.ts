@@ -97,6 +97,35 @@ export function getProviderMode(provider?: string): "sovereign" | "commercial" |
   return "commercial";
 }
 
+// Short provider category label (On-Prem vs Cloud)
+export function getProviderCategory(provider?: string): "On-Prem" | "Cloud" | "Off" {
+  if (!provider) return "Off";
+  if (provider === "ollama") return "On-Prem";
+  return "Cloud";
+}
+
+// Format model name to be shorter/cleaner
+export function formatModelName(model?: string): string {
+  if (!model) return "";
+  // Truncate long model names
+  if (model.length > 20) {
+    return model.slice(0, 17) + "...";
+  }
+  return model;
+}
+
+// Get AI effective source display label
+export function getAISourceLabel(source?: string): string {
+  switch (source) {
+    case "global":
+      return "Inherited from Global";
+    case "header":
+      return "Per-Request Override";
+    default:
+      return source || "Unknown";
+  }
+}
+
 export function downloadFile(content: string, filename: string, type: string): void {
   const blob = new Blob([content], { type });
   const url = URL.createObjectURL(blob);

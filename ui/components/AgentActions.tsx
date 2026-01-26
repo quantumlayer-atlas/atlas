@@ -10,6 +10,8 @@ import {
   getOutcomeColor,
   getStatusColor,
   truncateCorrelationId,
+  getProviderCategory,
+  formatModelName,
 } from "@/lib/utils";
 import {
   Wallet,
@@ -42,6 +44,7 @@ export function AgentActions({ onResponse }: AgentActionsProps) {
   const [showRawResponse, setShowRawResponse] = useState(false);
   const [aiOverride, setAiOverride] = useState<AIOverride>("inherit");
   const [lastAiEffective, setLastAiEffective] = useState<boolean | null>(null);
+  const [lastAiSource, setLastAiSource] = useState<"global" | "header" | null>(null);
 
   // Check TrueLayer status
   const statusQuery = useQuery({
@@ -58,6 +61,8 @@ export function AgentActions({ onResponse }: AgentActionsProps) {
   });
 
   const globalAiEnabled = aiModeQuery.data?.enabled ?? false;
+  const globalAiProvider = aiModeQuery.data?.provider ?? "";
+  const globalAiModel = aiModeQuery.data?.model ?? "";
 
   const useTrueLayer = statusQuery.data?.use_truelayer ?? false;
   const isConnected = statusQuery.data?.status === "CONNECTED";
@@ -76,7 +81,9 @@ export function AgentActions({ onResponse }: AgentActionsProps) {
       setLastCorrelationId(response.correlation_id);
       // Compute effective AI for display
       const effective = aiOverride === "on" ? true : aiOverride === "off" ? false : globalAiEnabled;
+      const source = aiOverride === "inherit" ? "global" : "header";
       setLastAiEffective(effective);
+      setLastAiSource(source);
       onResponse(response);
     },
   });
@@ -237,26 +244,47 @@ export function AgentActions({ onResponse }: AgentActionsProps) {
           </div>
 
           {/* AI Override Selector */}
-          <div className="mt-3 pt-3 border-t border-border flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Cpu className="h-3.5 w-3.5 text-muted" />
-              <span className="text-xs text-muted">AI for next action:</span>
-            </div>
-            <div className="flex items-center gap-2">
+          <div className="mt-3 pt-3 border-t border-border">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Cpu className="h-3.5 w-3.5 text-muted" />
+                <span className="text-xs text-muted">AI for next action:</span>
+              </div>
               <select
                 value={aiOverride}
                 onChange={(e) => setAiOverride(e.target.value as AIOverride)}
-                className="text-xs bg-surface-alt border border-border rounded-lg px-2 py-1 text-foreground focus:outline-none focus:ring-1 focus:ring-teal/50"
+                className="text-xs bg-surface-alt border border-border rounded-lg px-2 py-1.5 text-foreground focus:outline-none focus:ring-1 focus:ring-teal/50"
               >
-                <option value="inherit">
-                  Inherit ({globalAiEnabled ? "ON" : "OFF"})
-                </option>
+                <option value="inherit">Inherit Global</option>
                 <option value="on">Force ON</option>
                 <option value="off">Force OFF</option>
               </select>
-              <span className={`text-xs font-medium ${nextAiEffective ? "text-teal" : "text-muted"}`}>
-                → {nextAiEffective ? "ON" : "OFF"}
-              </span>
+            </div>
+            {/* Effective Preview */}
+            <div className={`mt-2 px-3 py-2 rounded-lg text-xs ${
+              nextAiEffective
+                ? "bg-purple-500/5 border border-purple-500/20"
+                : "bg-surface-alt border border-border"
+            }`}>
+              <div className="flex items-center justify-between">
+                <span className="text-muted">Effective:</span>
+                <span className={`font-semibold ${nextAiEffective ? "text-purple-600 dark:text-purple-400" : "text-muted"}`}>
+                  {nextAiEffective ? "ON" : "OFF"}
+                  <span className="font-normal text-muted ml-1">
+                    ({aiOverride === "inherit" ? "Inherited from Global" : "Forced for this request"})
+                  </span>
+                </span>
+              </div>
+              {nextAiEffective && globalAiProvider && (
+                <div className="mt-1 text-muted">
+                  {getProviderCategory(globalAiProvider)} · {formatModelName(globalAiModel)}
+                </div>
+              )}
+              {!nextAiEffective && (
+                <div className="mt-1 text-muted">
+                  Deterministic only (no LLM used)
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -373,13 +401,34 @@ export function AgentActions({ onResponse }: AgentActionsProps) {
                     {ob}
                   </span>
                 ))}
-                {/* AI Effective indicator for HIGH risk */}
-                {lastResponse.decision.risk === "HIGH" && lastAiEffective !== null && (
-                  <span className={`badge text-xs flex items-center gap-1 ${lastAiEffective ? "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20" : "bg-surface-alt text-muted border-border"}`}>
-                    <Cpu className="h-3 w-3" />
-                    AI: {lastAiEffective ? "ON" : "OFF"}
-                  </span>
-                )}
+              </div>
+            )}
+
+            {/* AI Effective Section */}
+            {lastAiEffective !== null && (
+              <div className={`flex items-center gap-3 px-3 py-2 rounded-lg ${
+                lastAiEffective
+                  ? "bg-purple-500/5 border border-purple-500/20"
+                  : "bg-surface-alt border border-border"
+              }`}>
+                <Cpu className={`h-4 w-4 flex-shrink-0 ${lastAiEffective ? "text-purple-500" : "text-muted"}`} />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className={`text-xs font-semibold ${lastAiEffective ? "text-purple-600 dark:text-purple-400" : "text-muted"}`}>
+                      AI Effective: {lastAiEffective ? "ON" : "OFF"}
+                    </span>
+                    {lastAiSource && (
+                      <span className="text-[10px] text-muted">
+                        ({lastAiSource === "global" ? "Inherited" : "Per-Request"})
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[10px] text-muted mt-0.5">
+                    {lastAiEffective
+                      ? `${getProviderCategory(globalAiProvider)} · ${formatModelName(globalAiModel)}`
+                      : "Deterministic only (no LLM used)"}
+                  </p>
+                </div>
               </div>
             )}
 

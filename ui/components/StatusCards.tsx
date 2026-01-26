@@ -3,7 +3,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { health, ready, truelayerStatus, getAIMode, setAIMode } from "@/lib/api";
 import { getCustomerRef } from "@/lib/storage";
-import { getProviderMode, getProviderLabel } from "@/lib/utils";
+import { getProviderMode, getProviderLabel, getProviderCategory, formatModelName } from "@/lib/utils";
 import {
   Activity,
   CheckCircle2,
@@ -134,33 +134,39 @@ function AIToggleCard({ onAIModeChange }: AIToggleCardProps) {
 
   const mode = enabled ? getProviderMode(provider) : "disabled";
 
+  const category = getProviderCategory(provider);
+  const shortModel = formatModelName(model);
+
   const modeConfig = {
     sovereign: {
       border: "border-purple-500/30 dark:border-purple-500/20",
       iconBg: "bg-purple-500/10",
+      iconColor: "text-purple-500",
       text: "text-purple-600 dark:text-purple-400",
-      label: "Sovereign LLM",
-      sublabel: getProviderLabel(provider) || model,
-      badge: "On-Prem",
-      badgeClass: "bg-purple-500/10 text-purple-600 dark:text-purple-400",
+      label: "AI Assist (Global)",
+      sublabel: `${category} · ${shortModel}`,
+      badge: "ON",
+      badgeClass: "bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20",
     },
     commercial: {
       border: "border-blue-500/30 dark:border-blue-500/20",
       iconBg: "bg-blue-500/10",
+      iconColor: "text-blue-500",
       text: "text-blue-600 dark:text-blue-400",
-      label: "Commercial LLM",
-      sublabel: getProviderLabel(provider) || model,
-      badge: "Cloud",
-      badgeClass: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+      label: "AI Assist (Global)",
+      sublabel: `${category} · ${shortModel}`,
+      badge: "ON",
+      badgeClass: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20",
     },
     disabled: {
       border: "border-border",
       iconBg: "bg-surface-alt",
+      iconColor: "text-muted",
       text: "text-muted",
-      label: "AI Assist",
-      sublabel: "Disabled",
-      badge: "Off",
-      badgeClass: "bg-surface-alt text-muted",
+      label: "AI Assist (Global)",
+      sublabel: "Deterministic only",
+      badge: "OFF",
+      badgeClass: "bg-surface-alt text-muted border border-border",
     },
   };
 
@@ -176,11 +182,11 @@ function AIToggleCard({ onAIModeChange }: AIToggleCardProps) {
     <div className={`card p-4 ${config.border} hover:shadow-md transition-shadow`}>
       <div className="flex items-start justify-between">
         <div className={`w-9 h-9 rounded-lg ${config.iconBg} flex items-center justify-center`}>
-          <Cpu className="h-4 w-4 text-muted" />
+          <Cpu className={`h-4 w-4 ${config.iconColor}`} />
         </div>
         <div className="flex items-center gap-2">
           <span
-            className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium ${config.badgeClass}`}
+            className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold ${config.badgeClass}`}
           >
             {config.badge}
           </span>
