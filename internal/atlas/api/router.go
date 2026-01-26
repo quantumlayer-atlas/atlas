@@ -67,7 +67,8 @@ func NewServer(cfg ServerConfig, logger *slog.Logger) *Server {
 	// Initialize stores
 	workflowStore := workflow.NewInMemoryStore()
 	auditStore := audit.NewInMemoryStore(true, logger)
-	stateStore := truelayer.NewInMemoryStateStore()
+	// Use signed state store for OAuth - stateless and works across container restarts
+	stateStore := truelayer.NewSignedStateStore()
 	tokenStore := truelayer.NewInMemoryTokenStore()
 
 	// Initialize components

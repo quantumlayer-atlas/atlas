@@ -149,6 +149,13 @@ UI_URL=$(az containerapp show \
   --resource-group $RESOURCE_GROUP \
   --query "properties.configuration.ingress.fqdn" -o tsv)
 
+echo -e "${GREEN}=== Step 11: Updating API with Frontend URL ===${NC}"
+az containerapp update \
+  --name $API_APP_NAME \
+  --resource-group $RESOURCE_GROUP \
+  --set-env-vars FRONTEND_URL=https://$UI_URL \
+  --output table
+
 echo ""
 echo -e "${GREEN}=========================================="
 echo "Deployment Complete!"

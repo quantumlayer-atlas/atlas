@@ -109,13 +109,14 @@ func (h *OAuthHandler) GenerateAuthURL(customerRef string) (string, error) {
 	}
 
 	// Build authorization URL
+	// IMPORTANT: Use authState.State (the signed token) not the original random state
 	authURL := h.getAuthBaseURL()
 	params := url.Values{
 		"response_type":         {"code"},
 		"client_id":             {h.config.ClientID},
 		"redirect_uri":          {h.config.RedirectURI},
 		"scope":                 {h.config.Scopes},
-		"state":                 {state},
+		"state":                 {authState.State},
 		"code_challenge":        {codeChallenge},
 		"code_challenge_method": {"S256"},
 	}
@@ -130,7 +131,7 @@ func (h *OAuthHandler) GenerateAuthURL(customerRef string) (string, error) {
 
 	h.logger.Info("generated auth URL",
 		"customer_ref", customerRef,
-		"state", state[:8]+"...",
+		"state_len", len(authState.State),
 	)
 
 	return authURL + "/?" + params.Encode(), nil

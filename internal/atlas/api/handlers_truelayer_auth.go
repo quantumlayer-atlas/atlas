@@ -71,7 +71,7 @@ func (s *Server) handleTrueLayerCallback(w http.ResponseWriter, r *http.Request)
 
 		// Redirect back to frontend with error
 		if s.frontendURL != "" {
-			redirectURL := s.frontendURL + "/demo?error=" + errCode
+			redirectURL := s.frontendURL + "/demo/connect?error=" + errCode
 			http.Redirect(w, r, redirectURL, http.StatusFound)
 			return
 		}
@@ -137,7 +137,7 @@ func (s *Server) handleTrueLayerCallback(w http.ResponseWriter, r *http.Request)
 
 	// Redirect back to frontend
 	if s.frontendURL != "" {
-		redirectURL := s.frontendURL + "/demo?connected=true&customer_ref=" + customerRef
+		redirectURL := s.frontendURL + "/demo/connect?connected=true"
 		http.Redirect(w, r, redirectURL, http.StatusFound)
 		return
 	}
