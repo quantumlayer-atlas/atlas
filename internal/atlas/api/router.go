@@ -39,7 +39,7 @@ type Server struct {
 	frontendURL     string // Frontend URL for redirects after OAuth
 
 	// AI Assist runtime toggle (ADVISORY ONLY - never affects policy decisions)
-	aiAssistEnabled atomic.Bool   // Runtime toggle for AI assist
+	aiAssistEnabled atomic.Bool     // Runtime toggle for AI assist
 	aiAssistConfig  aiassist.Config // Configuration snapshot for AI provider info
 }
 
@@ -137,6 +137,10 @@ func NewServer(cfg ServerConfig, logger *slog.Logger) *Server {
 	} else {
 		logger.Info("AI assist initially DISABLED (can be enabled at runtime via /v1/admin/ai/mode)")
 	}
+
+	// Initialize instance ID and log scaling warning
+	initInstanceID(logger)
+	logScalingWarning(logger)
 
 	return s
 }
@@ -300,7 +304,8 @@ func (s *Server) NewOpenAPIRouter() *chi.Mux {
 // handleHealth returns basic health status.
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	respondJSON(w, http.StatusOK, map[string]string{
-		"status": "ok",
+		"status":      "ok",
+		"instance_id": GetInstanceID(),
 	})
 }
 

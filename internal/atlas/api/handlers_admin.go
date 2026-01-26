@@ -9,10 +9,11 @@ import (
 
 // AIModeResponse represents the response for AI mode endpoints.
 type AIModeResponse struct {
-	Enabled   bool   `json:"enabled"`
-	Provider  string `json:"provider"`
-	Model     string `json:"model"`
-	ModeLabel string `json:"mode_label"`
+	Enabled    bool   `json:"enabled"`
+	Provider   string `json:"provider"`
+	Model      string `json:"model"`
+	ModeLabel  string `json:"mode_label"`
+	InstanceID string `json:"instance_id"`
 }
 
 // AIModeRequest represents the request body for setting AI mode.
@@ -26,10 +27,11 @@ func (s *Server) handleGetAIMode(w http.ResponseWriter, r *http.Request) {
 	provider, model, modeLabel := s.AIAssistInfo()
 
 	response := AIModeResponse{
-		Enabled:   s.IsAIAssistEnabled(),
-		Provider:  provider,
-		Model:     model,
-		ModeLabel: modeLabel,
+		Enabled:    s.IsAIAssistEnabled(),
+		Provider:   provider,
+		Model:      model,
+		ModeLabel:  modeLabel,
+		InstanceID: GetInstanceID(),
 	}
 
 	// If disabled, show configured provider/model info anyway
@@ -94,10 +96,11 @@ func (s *Server) handleSetAIMode(w http.ResponseWriter, r *http.Request) {
 	provider, model, modeLabel := s.AIAssistInfo()
 
 	response := AIModeResponse{
-		Enabled:   s.IsAIAssistEnabled(),
-		Provider:  provider,
-		Model:     model,
-		ModeLabel: modeLabel,
+		Enabled:    s.IsAIAssistEnabled(),
+		Provider:   provider,
+		Model:      model,
+		ModeLabel:  modeLabel,
+		InstanceID: GetInstanceID(),
 	}
 
 	// If disabled, show configured provider/model info anyway

@@ -169,6 +169,7 @@ func (s *Server) handleTrueLayerStatus(w http.ResponseWriter, r *http.Request) {
 		"use_truelayer":    s.useTrueLayer,
 		"bank_provider":    bankProvider,
 		"bank_environment": bankEnvironment,
+		"instance_id":      GetInstanceID(),
 	}
 
 	if s.useTrueLayer {

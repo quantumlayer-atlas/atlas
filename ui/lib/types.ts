@@ -10,6 +10,7 @@ export type AIProvider = "ollama" | "openai" | "azure_openai" | "anthropic";
 
 export interface HealthResponse {
   status: "ok";
+  instance_id: string;
 }
 
 export interface ReadyResponse {
@@ -199,6 +200,7 @@ export interface TrueLayerStatusResponse {
   provider?: string;
   connect_url?: string;
   message?: string;
+  instance_id: string;
 }
 
 export interface ErrorResponse {
@@ -215,6 +217,7 @@ export interface AIModeResponse {
   provider: string;
   model: string;
   mode_label: string;
+  instance_id: string;
 }
 
 // UI-specific types

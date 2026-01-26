@@ -607,11 +607,16 @@ components:
       type: object
       required:
         - status
+        - instance_id
       properties:
         status:
           type: string
           enum: [ok]
           example: "ok"
+        instance_id:
+          type: string
+          description: Unique identifier for this server instance (useful for multi-replica debugging)
+          example: "atlas-api-abc123"
 
     ReadyResponse:
       type: object
@@ -1012,6 +1017,7 @@ components:
         - provider
         - model
         - mode_label
+        - instance_id
       properties:
         enabled:
           type: boolean
@@ -1028,6 +1034,13 @@ components:
           type: string
           description: Human-readable label for current mode
           example: "Sovereign LLM (llama3.2)"
+        instance_id:
+          type: string
+          description: |
+            Unique identifier for this server instance.
+            Useful for detecting multi-replica state inconsistency.
+            If this changes between responses, you may be hitting different replicas.
+          example: "atlas-api-abc123"
 
     # =========================================================================
     # Audit Schemas
@@ -1137,6 +1150,7 @@ components:
       required:
         - customer_ref
         - status
+        - instance_id
       properties:
         customer_ref:
           type: string
@@ -1156,6 +1170,10 @@ components:
         connect_url:
           type: string
           description: URL to start connection (when NOT_CONNECTED)
+        instance_id:
+          type: string
+          description: Unique identifier for this server instance
+          example: "atlas-api-abc123"
 
     # =========================================================================
     # Error Schemas

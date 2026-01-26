@@ -14,10 +14,10 @@ import (
 
 func TestParseAIOverride(t *testing.T) {
 	tests := []struct {
-		name        string
-		headerValue string
+		name         string
+		headerValue  string
 		wantOverride bool
-		wantHas     bool
+		wantHas      bool
 	}{
 		// Header values that enable AI
 		{"on lowercase", "on", true, true},
@@ -61,11 +61,11 @@ func TestEffectiveAIEnabled(t *testing.T) {
 	// We'll test the logic paths without a full server
 
 	tests := []struct {
-		name           string
-		globalEnabled  bool
-		headerValue    string
-		wantEnabled    bool
-		wantSourcePfx  string
+		name          string
+		globalEnabled bool
+		headerValue   string
+		wantEnabled   bool
+		wantSourcePfx string
 	}{
 		// No header - inherit global
 		{"global ON, no header", true, "", true, "global"},
@@ -119,6 +119,9 @@ func TestAIOverrideHeaderConstant(t *testing.T) {
 func createTestServer(initialEnabled bool, provider, model string) *Server {
 	logger := slog.Default()
 	auditStore := audit.NewInMemoryStore(false, logger)
+
+	// Initialize instance ID for tests (if not already set)
+	initInstanceID(logger)
 
 	s := &Server{
 		auditStore: auditStore,
@@ -184,6 +187,11 @@ func TestHandleGetAIMode(t *testing.T) {
 			if resp.Enabled != tt.wantEnabled {
 				t.Errorf("handleGetAIMode() enabled = %v, want %v", resp.Enabled, tt.wantEnabled)
 			}
+
+			// Verify instance_id is present
+			if resp.InstanceID == "" {
+				t.Errorf("handleGetAIMode() instance_id is empty, expected non-empty value")
+			}
 		})
 	}
 }
@@ -245,6 +253,11 @@ func TestHandleSetAIMode(t *testing.T) {
 				t.Errorf("handleSetAIMode() response enabled = %v, want %v", resp.Enabled, tt.wantEnabled)
 			}
 
+			// Verify instance_id is present
+			if resp.InstanceID == "" {
+				t.Errorf("handleSetAIMode() instance_id is empty, expected non-empty value")
+			}
+
 			// Verify the server state was actually updated
 			if s.IsAIAssistEnabled() != tt.wantEnabled {
 				t.Errorf("handleSetAIMode() server state = %v, want %v", s.IsAIAssistEnabled(), tt.wantEnabled)
@@ -271,11 +284,11 @@ func TestGlobalToggleWithHeaderOverride(t *testing.T) {
 	// Test that header override takes precedence over global toggle
 
 	tests := []struct {
-		name           string
-		globalEnabled  bool
-		headerValue    string
-		wantEffective  bool
-		wantSource     string
+		name          string
+		globalEnabled bool
+		headerValue   string
+		wantEffective bool
+		wantSource    string
 	}{
 		{
 			name:          "Global OFF, no header -> effective OFF",

@@ -810,6 +810,53 @@ Deploy ATLAS to Azure Container Apps for production use with stable HTTPS endpoi
 
 **Note:** Tokens are stored in-memory for this PoC. If the API container restarts, users will need to reconnect their bank accounts. For production, implement persistent token storage.
 
+### Demo Mode: Single Replica Constraint
+
+**IMPORTANT:** ATLAS demo mode uses in-memory state for the global AI toggle (`atomic.Bool`). This state is **NOT shared across replicas**.
+
+If you deploy with multiple replicas, the AI toggle may appear inconsistent between requests (each replica has its own toggle state).
+
+**For demos, pin to a single replica:**
+
+```bash
+# Azure Container Apps - set max replicas to 1
+az containerapp update \
+  --name atlas-api \
+  --resource-group atlas-demo-rg \
+  --max-replicas 1 \
+  --min-replicas 1
+```
+
+At startup, ATLAS logs a warning about this limitation:
+
+```
+WARN  ================================================
+WARN  DEMO MODE SCALING NOTICE
+WARN  ================================================
+WARN  Global AI toggle uses in-memory state (atomic.Bool).
+WARN  If replicas > 1, the global AI toggle may appear inconsistent across instances.
+WARN  For demo deployments, set: az containerapp update --max-replicas 1
+WARN  ================================================
+```
+
+**Instance ID for Debugging:**
+
+Each server instance has a unique `instance_id` returned in API responses:
+
+```bash
+# Check which instance you're hitting
+curl http://your-api.azurecontainerapps.io/health
+# {"status":"ok","instance_id":"atlas-api-abc123"}
+
+# AI mode also includes instance_id
+curl http://your-api.azurecontainerapps.io/v1/admin/ai/mode
+# {"enabled":true,"provider":"azure_openai","model":"gpt-4.1","mode_label":"Azure OpenAI (gpt-4.1)","instance_id":"atlas-api-abc123"}
+```
+
+If the `instance_id` changes between requests, you're hitting different replicas.
+
+**For production:** Implement persistent state storage (e.g., Redis, Azure Cache for Redis) to share toggle state across replicas.
+
 ---
 
 ## Documentation

@@ -130,6 +130,7 @@ function AIToggleCard({ onAIModeChange }: AIToggleCardProps) {
   const provider = aiModeQuery.data?.provider ?? "";
   const model = aiModeQuery.data?.model ?? "";
   const modeLabel = aiModeQuery.data?.mode_label ?? "Disabled";
+  const instanceId = aiModeQuery.data?.instance_id ?? "";
   const isLoading = aiModeQuery.isLoading;
 
   const mode = enabled ? getProviderMode(provider) : "disabled";
@@ -214,6 +215,11 @@ function AIToggleCard({ onAIModeChange }: AIToggleCardProps) {
         <p className={`text-xs mt-0.5 ${config.text}`}>
           {isLoading ? "Loading..." : config.sublabel}
         </p>
+        {instanceId && (
+          <p className="text-[10px] text-muted/50 mt-1 font-mono" title={`Instance: ${instanceId}`}>
+            {instanceId}
+          </p>
+        )}
       </div>
     </div>
   );
