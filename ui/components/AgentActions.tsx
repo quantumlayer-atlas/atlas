@@ -175,11 +175,11 @@ export function AgentActions({ onResponse }: AgentActionsProps) {
     <div className="space-y-4">
       {/* Customer Context */}
       <div className="card">
-        <div className="p-4 border-b border-border">
+        <div className="p-3 sm:p-4 border-b border-border">
           <h3 className="text-sm font-medium text-foreground">Customer Context</h3>
         </div>
-        <div className="p-4">
-          <div className="flex gap-3">
+        <div className="p-3 sm:p-4">
+          <div className="flex flex-col sm:flex-row gap-3">
             <div className="flex-1">
               <label className="text-xs text-muted mb-1.5 block">Customer Reference</label>
               <input
@@ -193,7 +193,7 @@ export function AgentActions({ onResponse }: AgentActionsProps) {
             <div className="flex items-end">
               <button
                 onClick={openTrueLayerAuth}
-                className="btn-outline h-9 text-sm"
+                className="btn-outline h-9 text-sm w-full sm:w-auto"
               >
                 <Building2 className="h-3.5 w-3.5 mr-1.5" />
                 Connect Bank
@@ -288,42 +288,42 @@ export function AgentActions({ onResponse }: AgentActionsProps) {
             </div>
           </div>
         </div>
-        <div className="p-4">
-          <div className="grid grid-cols-3 gap-3">
+        <div className="p-3 sm:p-4">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
             <button
               onClick={() => runAction("BALANCE_CHECK")}
               disabled={mutation.isPending || requiresConnection}
-              className={`group flex flex-col items-center p-4 rounded-xl border transition-all ${
+              className={`group flex flex-col items-center p-2 sm:p-4 rounded-xl border transition-all ${
                 requiresConnection
                   ? "border-border/50 bg-surface-alt/50 cursor-not-allowed opacity-60"
                   : "border-border hover:border-teal/40 hover:bg-teal/5"
               }`}
             >
               {mutation.isPending ? (
-                <Loader2 className="h-5 w-5 animate-spin text-muted" />
+                <Loader2 className="h-4 sm:h-5 w-4 sm:w-5 animate-spin text-muted" />
               ) : (
-                <Wallet className={`h-5 w-5 ${requiresConnection ? "text-muted/50" : "text-muted group-hover:text-teal"} transition-colors`} />
+                <Wallet className={`h-4 sm:h-5 w-4 sm:w-5 ${requiresConnection ? "text-muted/50" : "text-muted group-hover:text-teal"} transition-colors`} />
               )}
-              <span className={`text-sm font-medium mt-2 ${requiresConnection ? "text-muted" : "text-foreground"}`}>Balance</span>
-              <span className="badge-low text-[10px] mt-1.5">LOW</span>
+              <span className={`text-xs sm:text-sm font-medium mt-1.5 sm:mt-2 ${requiresConnection ? "text-muted" : "text-foreground"}`}>Balance</span>
+              <span className="badge-low text-[9px] sm:text-[10px] mt-1 sm:mt-1.5">LOW</span>
             </button>
 
             <button
               onClick={() => runAction("TRANSACTIONS", { days: 30 })}
               disabled={mutation.isPending || requiresConnection}
-              className={`group flex flex-col items-center p-4 rounded-xl border transition-all ${
+              className={`group flex flex-col items-center p-2 sm:p-4 rounded-xl border transition-all ${
                 requiresConnection
                   ? "border-border/50 bg-surface-alt/50 cursor-not-allowed opacity-60"
                   : "border-border hover:border-amber/40 hover:bg-amber/5"
               }`}
             >
               {mutation.isPending ? (
-                <Loader2 className="h-5 w-5 animate-spin text-muted" />
+                <Loader2 className="h-4 sm:h-5 w-4 sm:w-5 animate-spin text-muted" />
               ) : (
-                <Receipt className={`h-5 w-5 ${requiresConnection ? "text-muted/50" : "text-muted group-hover:text-amber"} transition-colors`} />
+                <Receipt className={`h-4 sm:h-5 w-4 sm:w-5 ${requiresConnection ? "text-muted/50" : "text-muted group-hover:text-amber"} transition-colors`} />
               )}
-              <span className={`text-sm font-medium mt-2 ${requiresConnection ? "text-muted" : "text-foreground"}`}>Transactions</span>
-              <span className="badge-medium text-[10px] mt-1.5">MEDIUM</span>
+              <span className={`text-xs sm:text-sm font-medium mt-1.5 sm:mt-2 ${requiresConnection ? "text-muted" : "text-foreground"}`}>History</span>
+              <span className="badge-medium text-[9px] sm:text-[10px] mt-1 sm:mt-1.5">MED</span>
             </button>
 
             <button
@@ -335,19 +335,19 @@ export function AgentActions({ onResponse }: AgentActionsProps) {
                 })
               }
               disabled={mutation.isPending || requiresConnection}
-              className={`group flex flex-col items-center p-4 rounded-xl border transition-all ${
+              className={`group flex flex-col items-center p-2 sm:p-4 rounded-xl border transition-all ${
                 requiresConnection
                   ? "border-border/50 bg-surface-alt/50 cursor-not-allowed opacity-60"
                   : "border-coral/30 bg-coral/5 hover:border-coral/50 hover:bg-coral/10"
               }`}
             >
               {mutation.isPending ? (
-                <Loader2 className="h-5 w-5 animate-spin text-coral/60" />
+                <Loader2 className="h-4 sm:h-5 w-4 sm:w-5 animate-spin text-coral/60" />
               ) : (
-                <Send className={`h-5 w-5 ${requiresConnection ? "text-muted/50" : "text-coral group-hover:text-coral/80"} transition-colors`} />
+                <Send className={`h-4 sm:h-5 w-4 sm:w-5 ${requiresConnection ? "text-muted/50" : "text-coral group-hover:text-coral/80"} transition-colors`} />
               )}
-              <span className={`text-sm font-medium mt-2 ${requiresConnection ? "text-muted" : "text-coral"}`}>Payment</span>
-              <span className="badge-high text-[10px] mt-1.5">HIGH</span>
+              <span className={`text-xs sm:text-sm font-medium mt-1.5 sm:mt-2 ${requiresConnection ? "text-muted" : "text-coral"}`}>Pay</span>
+              <span className="badge-high text-[9px] sm:text-[10px] mt-1 sm:mt-1.5">HIGH</span>
             </button>
           </div>
         </div>

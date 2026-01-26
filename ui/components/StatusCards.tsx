@@ -57,17 +57,17 @@ function StatusCard({ title, status, detail, icon }: StatusCardProps) {
   const config = statusConfig[status];
 
   return (
-    <div className={`card p-4 ${config.border} hover:shadow-md transition-shadow`}>
+    <div className={`card p-3 sm:p-4 ${config.border} hover:shadow-md transition-shadow`}>
       <div className="flex items-start justify-between">
-        <div className={`w-9 h-9 rounded-lg ${config.iconBg} flex items-center justify-center ${config.iconColor}`}>
+        <div className={`w-8 sm:w-9 h-8 sm:h-9 rounded-lg ${config.iconBg} flex items-center justify-center ${config.iconColor}`}>
           {icon}
         </div>
         {config.statusIcon}
       </div>
-      <div className="mt-3">
-        <h3 className="text-sm font-medium text-foreground">{title}</h3>
+      <div className="mt-2 sm:mt-3">
+        <h3 className="text-xs sm:text-sm font-medium text-foreground">{title}</h3>
         {detail && (
-          <p className={`text-xs mt-0.5 ${config.text}`}>{detail}</p>
+          <p className={`text-[10px] sm:text-xs mt-0.5 ${config.text} truncate`}>{detail}</p>
         )}
       </div>
     </div>
@@ -180,14 +180,14 @@ function AIToggleCard({ onAIModeChange }: AIToggleCardProps) {
   };
 
   return (
-    <div className={`card p-4 ${config.border} hover:shadow-md transition-shadow`}>
-      <div className="flex items-start justify-between">
-        <div className={`w-9 h-9 rounded-lg ${config.iconBg} flex items-center justify-center`}>
-          <Cpu className={`h-4 w-4 ${config.iconColor}`} />
+    <div className={`card p-3 sm:p-4 ${config.border} hover:shadow-md transition-shadow`}>
+      <div className="flex items-start justify-between gap-2">
+        <div className={`w-8 sm:w-9 h-8 sm:h-9 rounded-lg ${config.iconBg} flex items-center justify-center flex-shrink-0`}>
+          <Cpu className={`h-3.5 sm:h-4 w-3.5 sm:w-4 ${config.iconColor}`} />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <span
-            className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold ${config.badgeClass}`}
+            className={`inline-flex items-center px-1.5 sm:px-2 py-0.5 rounded text-[9px] sm:text-[10px] font-semibold ${config.badgeClass}`}
           >
             {config.badge}
           </span>
@@ -195,7 +195,7 @@ function AIToggleCard({ onAIModeChange }: AIToggleCardProps) {
           <button
             onClick={handleToggle}
             disabled={isLoading || isToggling}
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-teal/50 focus:ring-offset-1 ${
+            className={`relative inline-flex h-5 sm:h-6 w-9 sm:w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-teal/50 focus:ring-offset-1 ${
               enabled ? "bg-teal" : "bg-muted/30 border-2 border-muted/40"
             } ${(isLoading || isToggling) ? "opacity-50 cursor-not-allowed" : "cursor-pointer hover:opacity-90"}`}
             role="switch"
@@ -203,20 +203,20 @@ function AIToggleCard({ onAIModeChange }: AIToggleCardProps) {
             aria-label="Toggle AI Assist"
           >
             <span
-              className={`inline-block h-4 w-4 transform rounded-full shadow-md transition-transform ${
-                enabled ? "translate-x-[22px] bg-white" : "translate-x-[3px] bg-muted"
+              className={`inline-block h-3 sm:h-4 w-3 sm:w-4 transform rounded-full shadow-md transition-transform ${
+                enabled ? "translate-x-[18px] sm:translate-x-[22px] bg-white" : "translate-x-[3px] bg-muted"
               }`}
             />
           </button>
         </div>
       </div>
-      <div className="mt-3">
-        <h3 className="text-sm font-medium text-foreground">{config.label}</h3>
-        <p className={`text-xs mt-0.5 ${config.text}`}>
+      <div className="mt-2 sm:mt-3">
+        <h3 className="text-xs sm:text-sm font-medium text-foreground">AI Assist</h3>
+        <p className={`text-[10px] sm:text-xs mt-0.5 ${config.text} truncate`}>
           {isLoading ? "Loading..." : config.sublabel}
         </p>
         {instanceId && (
-          <p className="text-[10px] text-muted/50 mt-1 font-mono" title={`Instance: ${instanceId}`}>
+          <p className="text-[9px] sm:text-[10px] text-muted/50 mt-1 font-mono truncate" title={`Instance: ${instanceId}`}>
             {instanceId}
           </p>
         )}
@@ -281,24 +281,24 @@ export function StatusCards({ onAIModeChange }: StatusCardsProps) {
   const trueLayerStatus = getTrueLayerStatus();
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4">
       <StatusCard
         title="Backend"
         status={healthStatus.status}
         detail={healthStatus.detail}
-        icon={<Activity className="h-4 w-4" />}
+        icon={<Activity className="h-3.5 sm:h-4 w-3.5 sm:w-4" />}
       />
       <StatusCard
         title="Ready"
         status={readyStatus.status}
         detail={readyStatus.detail}
-        icon={<CheckCircle2 className="h-4 w-4" />}
+        icon={<CheckCircle2 className="h-3.5 sm:h-4 w-3.5 sm:w-4" />}
       />
       <StatusCard
         title="TrueLayer"
         status={trueLayerStatus.status}
         detail={trueLayerStatus.detail}
-        icon={<Building2 className="h-4 w-4" />}
+        icon={<Building2 className="h-3.5 sm:h-4 w-3.5 sm:w-4" />}
       />
       <AIToggleCard onAIModeChange={onAIModeChange} />
     </div>

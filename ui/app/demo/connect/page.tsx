@@ -46,49 +46,49 @@ export default function ConnectPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-2xl">
+    <div className="space-y-4 sm:space-y-6 max-w-2xl">
       {/* Page Header */}
       <div>
-        <h1 className="text-2xl font-semibold text-foreground font-display">
+        <h1 className="text-xl sm:text-2xl font-semibold text-foreground font-display">
           Bank Connection
         </h1>
-        <p className="text-muted mt-1">
+        <p className="text-sm text-muted mt-1">
           Connect to TrueLayer sandbox for Open Banking data
         </p>
       </div>
 
       {/* TrueLayer Info */}
       <div className="card">
-        <div className="card-header">
-          <div className="flex items-center gap-4">
-            <div className="h-12 w-12 rounded-2xl bg-blue-500/10 dark:bg-blue-500/20 flex items-center justify-center">
-              <Building2 className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+        <div className="card-header p-3 sm:p-5 sm:pb-4">
+          <div className="flex items-center gap-3 sm:gap-4">
+            <div className="h-10 sm:h-12 w-10 sm:w-12 rounded-xl sm:rounded-2xl bg-blue-500/10 dark:bg-blue-500/20 flex items-center justify-center flex-shrink-0">
+              <Building2 className="h-5 sm:h-6 w-5 sm:w-6 text-blue-600 dark:text-blue-400" />
             </div>
             <div>
-              <h2 className="card-title">TrueLayer Sandbox</h2>
-              <p className="card-description">
-                Open Banking API for account data and payments
+              <h2 className="card-title text-sm sm:text-base">TrueLayer Sandbox</h2>
+              <p className="card-description text-xs sm:text-sm">
+                Open Banking API for account data
               </p>
             </div>
           </div>
         </div>
-        <div className="card-content">
-          <div className="space-y-4">
-            <div className="flex items-center gap-4">
-              <Shield className="h-5 w-5 text-muted" />
+        <div className="card-content p-3 sm:p-5 sm:pt-0">
+          <div className="space-y-3 sm:space-y-4">
+            <div className="flex items-center gap-3 sm:gap-4">
+              <Shield className="h-4 sm:h-5 w-4 sm:w-5 text-muted flex-shrink-0" />
               <div>
-                <p className="text-sm font-medium text-foreground">Sandbox Environment</p>
-                <p className="text-xs text-muted">
-                  Test data only—no real bank accounts connected
+                <p className="text-xs sm:text-sm font-medium text-foreground">Sandbox Environment</p>
+                <p className="text-[10px] sm:text-xs text-muted">
+                  Test data only—no real bank accounts
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-4">
-              <Key className="h-5 w-5 text-muted" />
+            <div className="flex items-center gap-3 sm:gap-4">
+              <Key className="h-4 sm:h-5 w-4 sm:w-5 text-muted flex-shrink-0" />
               <div>
-                <p className="text-sm font-medium text-foreground">Demo Credentials</p>
-                <p className="text-xs text-muted">
-                  Use sandbox test credentials during OAuth flow
+                <p className="text-xs sm:text-sm font-medium text-foreground">Demo Credentials</p>
+                <p className="text-[10px] sm:text-xs text-muted">
+                  Use sandbox test credentials
                 </p>
               </div>
             </div>
@@ -98,21 +98,21 @@ export default function ConnectPage() {
 
       {/* Customer Reference Input */}
       <div className="card">
-        <div className="card-header">
-          <h3 className="card-title">Customer Context</h3>
+        <div className="card-header p-3 sm:p-5 sm:pb-4">
+          <h3 className="card-title text-sm sm:text-base">Customer Context</h3>
         </div>
-        <div className="card-content">
+        <div className="card-content p-3 sm:p-5 sm:pt-0">
           <div>
-            <label className="label mb-2 block">Customer Reference</label>
+            <label className="label mb-2 block text-xs sm:text-sm">Customer Reference</label>
             <input
               type="text"
               value={customerRef}
               onChange={(e) => handleCustomerRefChange(e.target.value)}
-              className="input"
+              className="input text-sm"
               placeholder="cust_demo_001"
             />
-            <p className="text-xs text-muted mt-2">
-              This identifier links the bank connection to a customer
+            <p className="text-[10px] sm:text-xs text-muted mt-2">
+              Links the bank connection to a customer
             </p>
           </div>
         </div>
@@ -230,28 +230,24 @@ export default function ConnectPage() {
       </div>
 
       {/* Sandbox Notes */}
-      <div className="bg-amber/10 dark:bg-amber/20 border border-amber/20 rounded-2xl p-5">
-        <h4 className="font-medium text-amber mb-3">Sandbox Test Flow</h4>
-        <ol className="text-sm text-amber/90 space-y-2">
-          <li className="flex gap-3">
-            <span className="flex-shrink-0 w-5 h-5 rounded-full bg-amber/30 text-amber text-xs font-medium flex items-center justify-center">1</span>
-            <span>Click &ldquo;Connect Bank Account&rdquo; to open TrueLayer</span>
+      <div className="bg-amber/10 dark:bg-amber/20 border border-amber/20 rounded-xl sm:rounded-2xl p-3 sm:p-5">
+        <h4 className="font-medium text-amber mb-2 sm:mb-3 text-sm sm:text-base">Sandbox Test Flow</h4>
+        <ol className="text-xs sm:text-sm text-amber/90 space-y-2">
+          <li className="flex gap-2 sm:gap-3">
+            <span className="flex-shrink-0 w-4 sm:w-5 h-4 sm:h-5 rounded-full bg-amber/30 text-amber text-[10px] sm:text-xs font-medium flex items-center justify-center">1</span>
+            <span>Click &ldquo;Connect Bank&rdquo; to open TrueLayer</span>
           </li>
-          <li className="flex gap-3">
-            <span className="flex-shrink-0 w-5 h-5 rounded-full bg-amber/30 text-amber text-xs font-medium flex items-center justify-center">2</span>
-            <span>Select a sandbox bank (e.g., &ldquo;Mock UK Bank&rdquo;)</span>
+          <li className="flex gap-2 sm:gap-3">
+            <span className="flex-shrink-0 w-4 sm:w-5 h-4 sm:h-5 rounded-full bg-amber/30 text-amber text-[10px] sm:text-xs font-medium flex items-center justify-center">2</span>
+            <span>Select a sandbox bank</span>
           </li>
-          <li className="flex gap-3">
-            <span className="flex-shrink-0 w-5 h-5 rounded-full bg-amber/30 text-amber text-xs font-medium flex items-center justify-center">3</span>
-            <span>Use test credentials: username <code className="bg-amber/20 px-1.5 py-0.5 rounded">john</code>, password <code className="bg-amber/20 px-1.5 py-0.5 rounded">doe</code></span>
+          <li className="flex gap-2 sm:gap-3">
+            <span className="flex-shrink-0 w-4 sm:w-5 h-4 sm:h-5 rounded-full bg-amber/30 text-amber text-[10px] sm:text-xs font-medium flex items-center justify-center">3</span>
+            <span>Credentials: <code className="bg-amber/20 px-1 py-0.5 rounded text-[10px] sm:text-xs">john</code> / <code className="bg-amber/20 px-1 py-0.5 rounded text-[10px] sm:text-xs">doe</code></span>
           </li>
-          <li className="flex gap-3">
-            <span className="flex-shrink-0 w-5 h-5 rounded-full bg-amber/30 text-amber text-xs font-medium flex items-center justify-center">4</span>
-            <span>Grant consent for accounts, balance, and transactions</span>
-          </li>
-          <li className="flex gap-3">
-            <span className="flex-shrink-0 w-5 h-5 rounded-full bg-amber/30 text-amber text-xs font-medium flex items-center justify-center">5</span>
-            <span>Return here and check status (auto-refreshes)</span>
+          <li className="flex gap-2 sm:gap-3">
+            <span className="flex-shrink-0 w-4 sm:w-5 h-4 sm:h-5 rounded-full bg-amber/30 text-amber text-[10px] sm:text-xs font-medium flex items-center justify-center">4</span>
+            <span>Grant consent and return here</span>
           </li>
         </ol>
       </div>

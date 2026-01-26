@@ -15,6 +15,8 @@ import {
   Moon,
   ChevronDown,
   Activity,
+  Menu,
+  X,
 } from "lucide-react";
 import { cn, getProviderMode, getProviderLabel } from "@/lib/utils";
 import { health, truelayerStatus, getAIMode } from "@/lib/api";
@@ -237,13 +239,13 @@ function StatusRow({
   );
 }
 
-function DemoNav() {
+function DemoNav({ onClose }: { onClose?: () => void }) {
   const pathname = usePathname();
 
   return (
     <nav className="w-56 bg-surface border-r border-border min-h-screen flex flex-col">
       {/* Logo */}
-      <Link href="/" className="block p-4 border-b border-border hover:bg-surface-alt transition-colors">
+      <Link href="/" className="block p-4 border-b border-border hover:bg-surface-alt transition-colors" onClick={onClose}>
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-lg bg-navy flex items-center justify-center">
             <Shield className="h-4 w-4 text-white" />
@@ -271,6 +273,7 @@ function DemoNav() {
               <li key={item.href}>
                 <Link
                   href={item.href}
+                  onClick={onClose}
                   className={cn(
                     "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all",
                     isActive
@@ -291,6 +294,7 @@ function DemoNav() {
       <div className="p-3 border-t border-border">
         <Link
           href="/"
+          onClick={onClose}
           className="flex items-center gap-2 text-xs text-muted hover:text-foreground transition-colors group px-2 py-1.5"
         >
           <ArrowLeft className="h-3.5 w-3.5 group-hover:-translate-x-0.5 transition-transform" />
@@ -301,19 +305,61 @@ function DemoNav() {
   );
 }
 
-function DemoHeader() {
+function MobileNav({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+  // Prevent scroll when mobile nav is open
+  useEffect(() => {
+    if (isOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isOpen]);
+
+  if (!isOpen) return null;
+
   return (
-    <header className="h-14 bg-surface border-b border-border px-6 flex items-center justify-between">
-      <div className="flex items-center gap-3">
-        <h1 className="text-sm font-medium text-foreground">
+    <div className="fixed inset-0 z-50 lg:hidden">
+      {/* Backdrop */}
+      <div
+        className="fixed inset-0 bg-navy/60 backdrop-blur-sm animate-fadeIn"
+        onClick={onClose}
+      />
+      {/* Drawer */}
+      <div className="fixed inset-y-0 left-0 w-64 animate-slideLeft">
+        <DemoNav onClose={onClose} />
+      </div>
+    </div>
+  );
+}
+
+function DemoHeader({ onMenuClick }: { onMenuClick: () => void }) {
+  return (
+    <header className="h-14 bg-surface border-b border-border px-3 sm:px-6 flex items-center justify-between">
+      <div className="flex items-center gap-2 sm:gap-3">
+        {/* Mobile menu button */}
+        <button
+          onClick={onMenuClick}
+          className="lg:hidden w-9 h-9 rounded-lg flex items-center justify-center hover:bg-surface-alt transition-colors border border-transparent hover:border-border"
+          aria-label="Open menu"
+        >
+          <Menu className="h-5 w-5 text-muted" />
+        </button>
+
+        <h1 className="text-sm font-medium text-foreground hidden sm:block">
           QuantumLayer ATLAS
+        </h1>
+        <h1 className="text-sm font-medium text-foreground sm:hidden">
+          ATLAS
         </h1>
         <span className="text-[10px] px-2 py-0.5 rounded bg-amber/10 text-amber font-medium uppercase tracking-wider">
           Demo
         </span>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1 sm:gap-2">
         <SystemStatus />
         <ThemeToggle />
       </div>
@@ -326,12 +372,21 @@ export default function DemoLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
   return (
     <div className="flex min-h-screen bg-background">
-      <DemoNav />
-      <div className="flex-1 flex flex-col">
-        <DemoHeader />
-        <main className="flex-1 p-6 overflow-auto">
+      {/* Desktop Nav - hidden on mobile */}
+      <div className="hidden lg:block">
+        <DemoNav />
+      </div>
+
+      {/* Mobile Nav Drawer */}
+      <MobileNav isOpen={mobileNavOpen} onClose={() => setMobileNavOpen(false)} />
+
+      <div className="flex-1 flex flex-col min-w-0">
+        <DemoHeader onMenuClick={() => setMobileNavOpen(true)} />
+        <main className="flex-1 p-3 sm:p-4 md:p-6 overflow-auto">
           <div className="animate-fadeIn max-w-6xl">{children}</div>
         </main>
       </div>

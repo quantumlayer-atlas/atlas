@@ -43,12 +43,12 @@ export default function DemoDashboardPage() {
   const pendingCount = approvalsData?.total || 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Page Header */}
-      <div className="flex items-end justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Overview</h1>
-          <p className="text-sm text-muted mt-0.5">
+          <h1 className="text-lg sm:text-xl font-semibold text-foreground">Overview</h1>
+          <p className="text-xs sm:text-sm text-muted mt-0.5">
             Monitor system status and execute agent actions
           </p>
         </div>
@@ -57,12 +57,12 @@ export default function DemoDashboardPage() {
         {pendingCount > 0 && (
           <Link
             href="/demo/approvals"
-            className="flex items-center gap-3 px-4 py-2 rounded-lg bg-amber/10 border border-amber/20 hover:bg-amber/15 transition-colors group"
+            className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 rounded-lg bg-amber/10 border border-amber/20 hover:bg-amber/15 transition-colors group self-start sm:self-auto"
           >
             <div className="flex items-center gap-2">
               <AlertCircle className="h-4 w-4 text-amber" />
-              <span className="text-sm font-medium text-amber">
-                {pendingCount} pending approval{pendingCount > 1 ? "s" : ""}
+              <span className="text-xs sm:text-sm font-medium text-amber">
+                {pendingCount} pending
               </span>
             </div>
             <ArrowRight className="h-4 w-4 text-amber group-hover:translate-x-0.5 transition-transform" />
@@ -74,14 +74,14 @@ export default function DemoDashboardPage() {
       <StatusCards aiProvider={aiProvider} onAIModeChange={handleAIModeChange} />
 
       {/* Main Content Grid */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        {/* Agent Actions - takes 2 columns */}
-        <div className="xl:col-span-2">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+        {/* Agent Actions - takes 2 columns on large screens */}
+        <div className="lg:col-span-2 order-1">
           <AgentActions onResponse={handleResponse} />
         </div>
 
-        {/* Demo Checklist - takes 1 column */}
-        <div>
+        {/* Demo Checklist - takes 1 column, shows after actions on mobile */}
+        <div className="order-2">
           <DemoChecklist lastResponse={lastResponse} aiProvider={aiProvider} />
         </div>
       </div>
