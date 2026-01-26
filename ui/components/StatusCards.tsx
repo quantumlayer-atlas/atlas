@@ -1,7 +1,7 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { health, ready, truelayerStatus } from "@/lib/api";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { health, ready, truelayerStatus, getAIMode, setAIMode } from "@/lib/api";
 import { getCustomerRef } from "@/lib/storage";
 import { getProviderMode, getProviderLabel } from "@/lib/utils";
 import {
@@ -13,6 +13,7 @@ import {
   Building2,
   Cpu,
 } from "lucide-react";
+import { useState, useEffect } from "react";
 
 interface StatusCardProps {
   title: string;
@@ -73,12 +74,65 @@ function StatusCard({ title, status, detail, icon }: StatusCardProps) {
   );
 }
 
-interface AIModeBadgeProps {
-  provider?: string;
+interface AIToggleCardProps {
+  onAIModeChange?: (enabled: boolean, provider?: string) => void;
 }
 
-function AIModeBadge({ provider }: AIModeBadgeProps) {
-  const mode = getProviderMode(provider);
+function AIToggleCard({ onAIModeChange }: AIToggleCardProps) {
+  const queryClient = useQueryClient();
+  const [isToggling, setIsToggling] = useState(false);
+
+  const aiModeQuery = useQuery({
+    queryKey: ["ai-mode"],
+    queryFn: getAIMode,
+    refetchInterval: 10000,
+  });
+
+  const aiModeMutation = useMutation({
+    mutationFn: setAIMode,
+    onMutate: async (enabled) => {
+      setIsToggling(true);
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({ queryKey: ["ai-mode"] });
+      // Snapshot the previous value
+      const previousMode = queryClient.getQueryData(["ai-mode"]);
+      // Optimistically update
+      queryClient.setQueryData(["ai-mode"], (old: any) => ({
+        ...old,
+        enabled,
+        mode_label: enabled ? old?.mode_label || "Enabled" : "Disabled",
+      }));
+      return { previousMode };
+    },
+    onError: (err, enabled, context) => {
+      // Rollback on error
+      queryClient.setQueryData(["ai-mode"], context?.previousMode);
+      setIsToggling(false);
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(["ai-mode"], data);
+      onAIModeChange?.(data.enabled, data.provider);
+      setIsToggling(false);
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["ai-mode"] });
+    },
+  });
+
+  // Notify parent of initial state
+  useEffect(() => {
+    if (aiModeQuery.data) {
+      onAIModeChange?.(aiModeQuery.data.enabled, aiModeQuery.data.provider);
+    }
+  }, [aiModeQuery.data, onAIModeChange]);
+
+  const enabled = aiModeQuery.data?.enabled ?? false;
+  const provider = aiModeQuery.data?.provider ?? "";
+  const model = aiModeQuery.data?.model ?? "";
+  const modeLabel = aiModeQuery.data?.mode_label ?? "Disabled";
+  const isLoading = aiModeQuery.isLoading;
+
+  const mode = enabled ? getProviderMode(provider) : "disabled";
 
   const modeConfig = {
     sovereign: {
@@ -86,7 +140,7 @@ function AIModeBadge({ provider }: AIModeBadgeProps) {
       iconBg: "bg-purple-500/10",
       text: "text-purple-600 dark:text-purple-400",
       label: "Sovereign LLM",
-      sublabel: provider ? getProviderLabel(provider) : "",
+      sublabel: getProviderLabel(provider) || model,
       badge: "On-Prem",
       badgeClass: "bg-purple-500/10 text-purple-600 dark:text-purple-400",
     },
@@ -95,7 +149,7 @@ function AIModeBadge({ provider }: AIModeBadgeProps) {
       iconBg: "bg-blue-500/10",
       text: "text-blue-600 dark:text-blue-400",
       label: "Commercial LLM",
-      sublabel: provider ? getProviderLabel(provider) : "",
+      sublabel: getProviderLabel(provider) || model,
       badge: "Cloud",
       badgeClass: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
     },
@@ -112,21 +166,48 @@ function AIModeBadge({ provider }: AIModeBadgeProps) {
 
   const config = modeConfig[mode];
 
+  const handleToggle = () => {
+    if (!isToggling && !isLoading) {
+      aiModeMutation.mutate(!enabled);
+    }
+  };
+
   return (
     <div className={`card p-4 ${config.border} hover:shadow-md transition-shadow`}>
       <div className="flex items-start justify-between">
         <div className={`w-9 h-9 rounded-lg ${config.iconBg} flex items-center justify-center`}>
           <Cpu className="h-4 w-4 text-muted" />
         </div>
-        <span
-          className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium ${config.badgeClass}`}
-        >
-          {config.badge}
-        </span>
+        <div className="flex items-center gap-2">
+          <span
+            className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium ${config.badgeClass}`}
+          >
+            {config.badge}
+          </span>
+          {/* Toggle Switch */}
+          <button
+            onClick={handleToggle}
+            disabled={isLoading || isToggling}
+            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-teal/50 focus:ring-offset-1 ${
+              enabled ? "bg-teal" : "bg-muted/30 border-2 border-muted/40"
+            } ${(isLoading || isToggling) ? "opacity-50 cursor-not-allowed" : "cursor-pointer hover:opacity-90"}`}
+            role="switch"
+            aria-checked={enabled}
+            aria-label="Toggle AI Assist"
+          >
+            <span
+              className={`inline-block h-4 w-4 transform rounded-full shadow-md transition-transform ${
+                enabled ? "translate-x-[22px] bg-white" : "translate-x-[3px] bg-muted"
+              }`}
+            />
+          </button>
+        </div>
       </div>
       <div className="mt-3">
         <h3 className="text-sm font-medium text-foreground">{config.label}</h3>
-        <p className={`text-xs mt-0.5 ${config.text}`}>{config.sublabel}</p>
+        <p className={`text-xs mt-0.5 ${config.text}`}>
+          {isLoading ? "Loading..." : config.sublabel}
+        </p>
       </div>
     </div>
   );
@@ -134,9 +215,10 @@ function AIModeBadge({ provider }: AIModeBadgeProps) {
 
 interface StatusCardsProps {
   aiProvider?: string;
+  onAIModeChange?: (enabled: boolean, provider?: string) => void;
 }
 
-export function StatusCards({ aiProvider }: StatusCardsProps) {
+export function StatusCards({ onAIModeChange }: StatusCardsProps) {
   const customerRef = typeof window !== "undefined" ? getCustomerRef() : "cust_demo_001";
 
   const healthQuery = useQuery({
@@ -206,7 +288,7 @@ export function StatusCards({ aiProvider }: StatusCardsProps) {
         detail={trueLayerStatus.detail}
         icon={<Building2 className="h-4 w-4" />}
       />
-      <AIModeBadge provider={aiProvider} />
+      <AIToggleCard onAIModeChange={onAIModeChange} />
     </div>
   );
 }

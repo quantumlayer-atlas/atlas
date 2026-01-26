@@ -217,6 +217,44 @@ export function ApprovalDetail({
         </div>
       )}
 
+      {/* AI Brief Disabled Notice */}
+      {!details.ai_brief && details.ai_brief_meta?.disabled_reason === "AI_DISABLED" && (
+        <div className="border border-border bg-surface-alt rounded-xl p-5">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-muted/20 flex items-center justify-center flex-shrink-0">
+              <Cpu className="h-4 w-4 text-muted" />
+            </div>
+            <div>
+              <p className="text-sm font-medium text-muted">
+                AI brief not generated
+              </p>
+              <p className="text-xs text-muted/70 mt-0.5">
+                AI Assist is currently OFF. Enable it in the dashboard to generate advisory briefs.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* AI Brief Error Notice */}
+      {!details.ai_brief && details.ai_brief_meta?.disabled_reason === "AI_ERROR" && (
+        <div className="border border-amber/20 bg-amber/5 dark:bg-amber/10 rounded-xl p-5">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-amber/20 flex items-center justify-center flex-shrink-0">
+              <AlertTriangle className="h-4 w-4 text-amber" />
+            </div>
+            <div>
+              <p className="text-sm font-medium text-amber">
+                AI brief generation failed
+              </p>
+              <p className="text-xs text-amber/70 mt-0.5">
+                The AI service encountered an error. Approval workflow continues normally.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Decision Form */}
       {isPending && !isDecided && (
         <div className="border-t border-border pt-6">

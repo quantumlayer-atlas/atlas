@@ -274,6 +274,10 @@ type AIBriefMeta struct {
 
 	// LatencyMs is how long generation took
 	LatencyMs int64 `json:"latency_ms"`
+
+	// DisabledReason indicates why AI brief was not generated (if applicable)
+	// Values: "AI_DISABLED", "AI_ERROR", "" (empty if generated successfully)
+	DisabledReason string `json:"disabled_reason,omitempty"`
 }
 
 // =============================================================================

@@ -35,6 +35,8 @@ tags:
     description: Audit trail query and export endpoints
   - name: TrueLayer
     description: TrueLayer OAuth integration endpoints
+  - name: Admin
+    description: Administrative endpoints for runtime configuration
 
 paths:
   /health:
@@ -85,9 +87,16 @@ paths:
            - ALLOW_WITH_OBLIGATIONS: Execute + apply VEIL transformations
            - REQUIRE_HUMAN: Queue for human approval
            - DENY: Reject with reason
+
+        **AI Assist Override:**
+        Use the `X-ATLAS-AI` header to override AI assist for this request only.
+        This affects only AI brief generation for HIGH risk actions requiring human approval.
+        CRITICAL: This NEVER affects policy decisions - decisions are always deterministic.
       operationId: submitAgentRequest
       security:
         - ApiKeyAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AIOverrideHeader'
       requestBody:
         required: true
         content:
@@ -497,6 +506,61 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /v1/admin/ai/mode:
+    get:
+      tags:
+        - Admin
+      summary: Get AI assist mode
+      description: |
+        Returns the current AI assist mode configuration.
+
+        **IMPORTANT:** AI assist is ADVISORY ONLY and does not affect policy decisions.
+        The PDP (Policy Decision Point) remains deterministic regardless of AI mode.
+      operationId: getAIMode
+      responses:
+        '200':
+          description: Current AI mode
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIModeResponse'
+    post:
+      tags:
+        - Admin
+      summary: Set AI assist mode
+      description: |
+        Enables or disables AI assist at runtime.
+
+        **CRITICAL SAFETY INVARIANTS:**
+        - AI is ADVISORY ONLY - this toggle NEVER affects policy decisions
+        - The PDP remains deterministic regardless of this setting
+        - AI failures never block workflows (fail-open design)
+
+        When disabled:
+        - No LLM calls are made
+        - ai_brief will be empty in approval responses
+        - ai_brief_meta.disabled_reason will be "AI_DISABLED"
+      operationId: setAIMode
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AIModeRequest'
+      responses:
+        '200':
+          description: AI mode updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIModeResponse'
+        '400':
+          description: Invalid request body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
   securitySchemes:
     ApiKeyAuth:
@@ -515,6 +579,25 @@ components:
         type: string
         pattern: '^corr_[a-f0-9]+_[a-f0-9]+$'
         example: "corr_19bf5dbf035_e23b964fd9ca"
+
+    AIOverrideHeader:
+      name: X-ATLAS-AI
+      in: header
+      required: false
+      description: |
+        Per-request AI assist override. Overrides the global AI assist toggle for this request only.
+
+        **Values:**
+        - `on` or `true` or `1`: Force enable AI assist for this request
+        - `off` or `false` or `0`: Force disable AI assist for this request
+        - absent: Inherit global AI assist setting
+
+        **CRITICAL:** This affects ONLY AI brief generation for HIGH risk actions.
+        It NEVER affects policy decisions - decisions are always deterministic.
+      schema:
+        type: string
+        enum: [on, off]
+      example: "on"
 
   schemas:
     # =========================================================================
@@ -895,7 +978,7 @@ components:
       properties:
         provider:
           type: string
-          enum: [ollama, openai, azure_openai, anthropic]
+          enum: [ollama, openai, azure_openai, anthropic, none]
           description: AI provider used (sovereign vs commercial)
         model:
           type: string
@@ -904,6 +987,47 @@ components:
           type: integer
           format: int64
           description: Time taken to generate the brief in milliseconds
+        disabled_reason:
+          type: string
+          enum: [AI_DISABLED, AI_ERROR]
+          description: |
+            Reason why AI brief was not generated:
+            - AI_DISABLED: AI assist is turned off at runtime
+            - AI_ERROR: AI assist failed (timeout, API error, etc.)
+            Empty/absent if brief was generated successfully.
+
+    AIModeRequest:
+      type: object
+      required:
+        - enabled
+      properties:
+        enabled:
+          type: boolean
+          description: Whether to enable AI assist
+
+    AIModeResponse:
+      type: object
+      required:
+        - enabled
+        - provider
+        - model
+        - mode_label
+      properties:
+        enabled:
+          type: boolean
+          description: Whether AI assist is currently enabled
+        provider:
+          type: string
+          description: Configured AI provider (ollama, openai, azure_openai, anthropic, none)
+          example: "ollama"
+        model:
+          type: string
+          description: Configured model name
+          example: "llama3.2"
+        mode_label:
+          type: string
+          description: Human-readable label for current mode
+          example: "Sovereign LLM (llama3.2)"
 
     # =========================================================================
     # Audit Schemas
@@ -963,10 +1087,12 @@ components:
         - RESPONSE_SENT
         - TRUELAYER_CONNECTED
         - AIASSIST_APPROVAL_BRIEF_CREATED
+        - AI_MODE_CHANGED
       description: |
         Audit event types including AI assist events.
         Note: AIASSIST_APPROVAL_BRIEF_CREATED tracks when AI-generated briefs
         are created for human operators (ADVISORY ONLY - does not affect policy).
+        AI_MODE_CHANGED tracks when AI assist is enabled/disabled at runtime.
 
     AuditExportResponse:
       type: object

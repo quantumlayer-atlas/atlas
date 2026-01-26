@@ -10,6 +10,8 @@ import type {
   AuditEventsResponse,
   AuditExportResponse,
   TrueLayerStatusResponse,
+  AIModeResponse,
+  AIModeRequest,
   ErrorResponse,
 } from "./types";
 
@@ -85,16 +87,29 @@ export async function ready(): Promise<ReadyResponse> {
   return handleResponse<ReadyResponse>(response);
 }
 
+// AI Override type for per-request AI assist control
+export type AIOverride = "inherit" | "on" | "off";
+
 // Agent endpoints
-export async function agentRequest(request: AgentRequest): Promise<AgentResponse> {
+export async function agentRequest(
+  request: AgentRequest,
+  aiOverride?: AIOverride
+): Promise<AgentResponse> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "X-API-Key": API_KEY,
+  };
+
+  // Add per-request AI override header if specified
+  if (aiOverride && aiOverride !== "inherit") {
+    headers["X-ATLAS-AI"] = aiOverride;
+  }
+
   const response = await fetchWithTimeout(
     `${API_BASE_URL}/v1/agent/request`,
     {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-API-Key": API_KEY,
-      },
+      headers,
       body: JSON.stringify(request),
     },
     30000 // Longer timeout for agent requests
@@ -184,6 +199,27 @@ export async function truelayerStatus(customerRef: string): Promise<TrueLayerSta
 
 export function getTrueLayerAuthUrl(customerRef: string): string {
   return `${API_BASE_URL}/v1/truelayer/auth/start?customer_ref=${encodeURIComponent(customerRef)}`;
+}
+
+// Admin endpoints
+export async function getAIMode(): Promise<AIModeResponse> {
+  const response = await fetchWithTimeout(`${API_BASE_URL}/v1/admin/ai/mode`);
+  return handleResponse<AIModeResponse>(response);
+}
+
+export async function setAIMode(enabled: boolean): Promise<AIModeResponse> {
+  const request: AIModeRequest = { enabled };
+  const response = await fetchWithTimeout(
+    `${API_BASE_URL}/v1/admin/ai/mode`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(request),
+    }
+  );
+  return handleResponse<AIModeResponse>(response);
 }
 
 export { ApiError };

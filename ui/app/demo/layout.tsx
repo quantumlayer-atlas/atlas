@@ -17,8 +17,20 @@ import {
   Activity,
 } from "lucide-react";
 import { cn, getProviderMode, getProviderLabel } from "@/lib/utils";
-import { health, truelayerStatus } from "@/lib/api";
+import { health, truelayerStatus, getAIMode } from "@/lib/api";
 import { getCustomerRef } from "@/lib/storage";
+
+// Get API base URL for display (client-side only)
+const getApiBaseUrl = () => {
+  if (typeof window === "undefined") return "Loading...";
+  return process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
+};
+
+// Get current hostname for display
+const getUiHost = () => {
+  if (typeof window === "undefined") return "Loading...";
+  return window.location.origin;
+};
 
 const navItems = [
   { href: "/demo", label: "Overview", icon: LayoutDashboard, exact: true },
@@ -66,6 +78,7 @@ function ThemeToggle() {
 
 function SystemStatus() {
   const [open, setOpen] = useState(false);
+  const [showEnv, setShowEnv] = useState(false);
   const customerRef = typeof window !== "undefined" ? getCustomerRef() : "cust_demo_001";
 
   const healthQuery = useQuery({
@@ -80,17 +93,22 @@ function SystemStatus() {
     refetchInterval: 15000,
   });
 
+  const aiModeQuery = useQuery({
+    queryKey: ["ai-mode"],
+    queryFn: getAIMode,
+    refetchInterval: 10000,
+  });
+
   const backendOk = !healthQuery.isLoading && !healthQuery.isError;
   const tlConnected = truelayerQuery.data?.status === "CONNECTED";
   const useTrueLayer = truelayerQuery.data?.use_truelayer ?? false;
   const bankModeLabel = truelayerQuery.data?.mode_label ?? "Loading...";
   const bankMode = truelayerQuery.data?.mode ?? "mock";
 
-  const aiProvider =
-    typeof window !== "undefined"
-      ? localStorage.getItem("atlas_ai_provider") || undefined
-      : undefined;
-  const aiMode = getProviderMode(aiProvider);
+  const aiEnabled = aiModeQuery.data?.enabled ?? false;
+  const aiProvider = aiModeQuery.data?.provider ?? "";
+  const aiModeLabel = aiModeQuery.data?.mode_label ?? "Loading...";
+  const aiMode = aiEnabled ? getProviderMode(aiProvider) : "disabled";
 
   // Overall status - when using TrueLayer, connection is required
   const allOk = backendOk && (!useTrueLayer || tlConnected);
@@ -120,9 +138,15 @@ function SystemStatus() {
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-full mt-2 w-64 bg-surface border border-border rounded-xl shadow-lg z-50 overflow-hidden animate-fadeIn">
-            <div className="p-3 border-b border-border">
+          <div className="absolute right-0 top-full mt-2 w-80 bg-surface border border-border rounded-xl shadow-lg z-50 overflow-hidden animate-fadeIn">
+            <div className="p-3 border-b border-border flex items-center justify-between">
               <p className="text-xs font-medium text-muted uppercase tracking-wider">System Status</p>
+              <button
+                onClick={() => setShowEnv(!showEnv)}
+                className="text-[10px] text-muted hover:text-foreground transition-colors"
+              >
+                {showEnv ? "Hide Env" : "Show Env"}
+              </button>
             </div>
             <div className="p-2">
               <StatusRow
@@ -145,12 +169,43 @@ function SystemStatus() {
               <StatusRow
                 label="AI Assist"
                 status={aiMode === "disabled" ? "off" : "ok"}
-                detail={aiProvider ? getProviderLabel(aiProvider) : "Disabled"}
+                detail={aiModeLabel}
               />
             </div>
+
+            {/* Environment Details Panel */}
+            {showEnv && (
+              <div className="border-t border-border p-3 space-y-2 bg-surface-alt/50">
+                <p className="text-[10px] font-medium text-muted uppercase tracking-wider mb-2">Environment</p>
+                <EnvRow label="UI Host" value={getUiHost()} />
+                <EnvRow label="API URL" value={getApiBaseUrl()} />
+                <EnvRow label="TrueLayer" value={useTrueLayer ? "Enabled (Sandbox)" : "Mock Mode"} />
+                <EnvRow label="AI Provider" value={aiProvider || "none"} />
+                <EnvRow label="AI Model" value={aiModeQuery.data?.model || "none"} />
+              </div>
+            )}
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+function EnvRow({ label, value }: { label: string; value: string }) {
+  const isUrl = value.startsWith("http");
+  const displayValue = isUrl && value.length > 35
+    ? value.replace(/^https?:\/\//, "").slice(0, 32) + "..."
+    : value;
+
+  return (
+    <div className="flex items-start justify-between gap-2">
+      <span className="text-[10px] text-muted whitespace-nowrap">{label}:</span>
+      <span
+        className="text-[10px] text-foreground font-mono text-right break-all"
+        title={value}
+      >
+        {displayValue}
+      </span>
     </div>
   );
 }

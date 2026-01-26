@@ -1,4 +1,4 @@
-.PHONY: run build test clean lint fmt openapi-gen openapi-validate docker-build docker-up docker-down docker-logs docker-restart
+.PHONY: run build test clean lint fmt openapi-gen openapi-validate docker-build docker-up docker-down docker-logs docker-restart ai-on ai-off ai-status azure-verify azure-update
 
 # Default target
 all: build
@@ -99,6 +99,47 @@ openapi-check: install-oapi-codegen
 	@rm -f /tmp/openapi.gen.go.tmp
 
 # =============================================================================
+# AI Assist Runtime Toggle
+# =============================================================================
+
+# Enable AI Assist at runtime
+ai-on:
+	@echo "Enabling AI Assist..."
+	@curl -s -X POST http://localhost:8080/v1/admin/ai/mode \
+		-H "Content-Type: application/json" \
+		-d '{"enabled": true}' | jq .
+	@echo ""
+
+# Disable AI Assist at runtime
+ai-off:
+	@echo "Disabling AI Assist..."
+	@curl -s -X POST http://localhost:8080/v1/admin/ai/mode \
+		-H "Content-Type: application/json" \
+		-d '{"enabled": false}' | jq .
+	@echo ""
+
+# Check AI Assist status
+ai-status:
+	@curl -s http://localhost:8080/v1/admin/ai/mode | jq .
+
+# =============================================================================
+# Azure Deployment
+# =============================================================================
+
+# Verify Azure deployment (pass API host as arg or set API env var)
+# Usage: make azure-verify API=your-api-host.azurecontainerapps.io
+azure-verify:
+	@./scripts/verify-azure.sh $(API)
+
+# Update Azure environment variables
+azure-update:
+	@./scripts/update-azure-env.sh
+
+# Deploy to Azure Container Apps
+azure-deploy:
+	@./deploy-azure.sh
+
+# =============================================================================
 # CI Targets
 # =============================================================================
 
@@ -181,12 +222,22 @@ help:
 	@echo "  ui              - Run UI development server"
 	@echo "  ui-build        - Build UI for production"
 	@echo ""
+	@echo "AI Assist targets:"
+	@echo "  ai-on           - Enable AI Assist at runtime"
+	@echo "  ai-off          - Disable AI Assist at runtime"
+	@echo "  ai-status       - Check AI Assist status"
+	@echo ""
 	@echo "Docker targets:"
 	@echo "  docker-build    - Build Docker images"
 	@echo "  docker-up       - Start containers"
 	@echo "  docker-down     - Stop containers"
 	@echo "  docker-logs     - View container logs"
 	@echo "  docker-restart  - Rebuild and restart containers"
+	@echo ""
+	@echo "Azure targets:"
+	@echo "  azure-deploy    - Deploy to Azure Container Apps"
+	@echo "  azure-verify    - Verify Azure deployment (API=host)"
+	@echo "  azure-update    - Update Azure environment variables"
 	@echo ""
 	@echo "OpenAPI targets:"
 	@echo "  openapi-gen     - Generate Go code from OpenAPI spec"

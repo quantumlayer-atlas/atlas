@@ -42,6 +42,7 @@ const (
 
 	// AI assist events (advisory only - does not affect PDP decisions)
 	EventAIAssistBriefCreated EventType = "AIASSIST_APPROVAL_BRIEF_CREATED"
+	EventAIModeChanged        EventType = "AI_MODE_CHANGED"
 )
 
 // Event is an immutable audit record.

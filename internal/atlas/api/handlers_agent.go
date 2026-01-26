@@ -14,6 +14,42 @@ import (
 	"github.com/quantumlayer/atlas/internal/atlas/domain"
 )
 
+// AIOverrideHeader is the header name for per-request AI assist override.
+// Values: "on" (force enable), "off" (force disable), absent (inherit global).
+const AIOverrideHeader = "X-ATLAS-AI"
+
+// parseAIOverride parses the X-ATLAS-AI header and returns (override value, has override).
+// Returns (false, false) if header is absent or invalid.
+func parseAIOverride(r *http.Request) (override bool, hasOverride bool) {
+	val := r.Header.Get(AIOverrideHeader)
+	switch val {
+	case "on", "ON", "true", "1":
+		return true, true
+	case "off", "OFF", "false", "0":
+		return false, true
+	default:
+		return false, false
+	}
+}
+
+// effectiveAIEnabled computes the effective AI enabled state for a request.
+// Per-request header override takes precedence over global toggle.
+// CRITICAL: This affects only AI brief generation, NEVER policy decisions.
+func (s *Server) effectiveAIEnabled(r *http.Request) (enabled bool, source string) {
+	override, hasOverride := parseAIOverride(r)
+	if hasOverride {
+		if override {
+			return true, "header_override_on"
+		}
+		return false, "header_override_off"
+	}
+	// Fall back to global toggle
+	if s.IsAIAssistEnabled() {
+		return true, "global"
+	}
+	return false, "global"
+}
+
 // handleAgentRequest processes incoming agent requests.
 //
 // CRITICAL FLOW:
@@ -29,6 +65,9 @@ import (
 //   - DENY: Reject
 func (s *Server) handleAgentRequest(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
+
+	// Parse AI override early for audit purposes
+	aiEffective, aiSource := s.effectiveAIEnabled(r)
 
 	// Parse request
 	var req domain.AgentRequest
@@ -80,6 +119,9 @@ func (s *Server) handleAgentRequest(w http.ResponseWriter, r *http.Request) {
 	// Get bank provider info for audit
 	bankProvider, bankEnvironment := s.BankProviderInfo()
 
+	// Get global AI state for audit
+	aiGlobalEnabled := s.IsAIAssistEnabled()
+
 	// Log request received (audit errors are non-fatal)
 	_ = s.auditStore.Append(&audit.Event{
 		CorrelationID: correlationID,
@@ -87,10 +129,13 @@ func (s *Server) handleAgentRequest(w http.ResponseWriter, r *http.Request) {
 		AgentID:       req.AgentID,
 		CustomerRef:   req.CustomerRef,
 		Payload: map[string]any{
-			"input_type":       req.Input.Type,
-			"params":           req.Input.Params,
-			"bank_provider":    bankProvider,
-			"bank_environment": bankEnvironment,
+			"input_type":           req.Input.Type,
+			"params":               req.Input.Params,
+			"bank_provider":        bankProvider,
+			"bank_environment":     bankEnvironment,
+			"ai_global_enabled":    aiGlobalEnabled,
+			"ai_effective_enabled": aiEffective,
+			"ai_effective_source":  aiSource,
 		},
 	})
 
@@ -134,7 +179,9 @@ func (s *Server) handleAgentRequest(w http.ResponseWriter, r *http.Request) {
 	})
 
 	// Process based on decision
-	response := s.processDecision(ctx, correlationID, &req, decision, bankProvider, bankEnvironment)
+	// CRITICAL: AI effective state is passed ONLY for advisory brief generation.
+	// It NEVER affects policy decisions (decision is already computed above).
+	response := s.processDecision(ctx, correlationID, &req, decision, bankProvider, bankEnvironment, aiEffective)
 
 	// Log response (audit errors are non-fatal)
 	_ = s.auditStore.Append(&audit.Event{
@@ -156,7 +203,9 @@ func (s *Server) handleAgentRequest(w http.ResponseWriter, r *http.Request) {
 }
 
 // processDecision executes the appropriate action based on policy decision.
-func (s *Server) processDecision(ctx context.Context, correlationID string, req *domain.AgentRequest, decision *domain.PolicyDecision, bankProvider, bankEnvironment string) *domain.AgentResponse {
+// CRITICAL: aiEffective is ONLY used for AI brief generation in REQUIRE_HUMAN case.
+// It NEVER affects the policy decision (which is already determined).
+func (s *Server) processDecision(ctx context.Context, correlationID string, req *domain.AgentRequest, decision *domain.PolicyDecision, bankProvider, bankEnvironment string, aiEffective bool) *domain.AgentResponse {
 	// Build data source label
 	var dataSourceLabel string
 	if bankProvider == "truelayer" {
@@ -193,7 +242,7 @@ func (s *Server) processDecision(ctx context.Context, correlationID string, req 
 		return s.executeWithObligations(ctx, correlationID, req, decision.Obligations, response)
 
 	case domain.OutcomeRequireHuman:
-		return s.escalateToHuman(ctx, correlationID, req, decision, response)
+		return s.escalateToHuman(ctx, correlationID, req, decision, response, aiEffective)
 
 	case domain.OutcomeDeny:
 		response.Status = domain.StatusDenied
@@ -330,7 +379,8 @@ func (s *Server) executeWithObligations(ctx context.Context, correlationID strin
 
 // escalateToHuman queues the request for human approval.
 // Optionally generates an AI brief to assist the human operator (ADVISORY ONLY).
-func (s *Server) escalateToHuman(ctx context.Context, correlationID string, req *domain.AgentRequest, decision *domain.PolicyDecision, response *domain.AgentResponse) *domain.AgentResponse {
+// CRITICAL: aiEffective controls ONLY AI brief generation, not the approval workflow.
+func (s *Server) escalateToHuman(ctx context.Context, correlationID string, req *domain.AgentRequest, decision *domain.PolicyDecision, response *domain.AgentResponse, aiEffective bool) *domain.AgentResponse {
 	_ = s.orchestrator.SetPendingApproval(correlationID)
 
 	// Get workflow to access expiry time
@@ -353,8 +403,9 @@ func (s *Server) escalateToHuman(ctx context.Context, correlationID string, req 
 	})
 
 	// Generate AI brief (ADVISORY ONLY - does not affect decision)
-	// This runs asynchronously-ish but with strict timeout, so won't block
-	if s.briefGenerator.IsEnabled() {
+	// CRITICAL: Use aiEffective (which considers per-request override) not just global toggle.
+	// This allows per-request control via X-ATLAS-AI header.
+	if aiEffective && s.briefGenerator.IsEnabled() {
 		briefCtx := s.buildBriefContext(correlationID, req, decision, wf)
 		briefResult := s.briefGenerator.GenerateApprovalBrief(ctx, briefCtx)
 
@@ -373,13 +424,33 @@ func (s *Server) escalateToHuman(ctx context.Context, correlationID string, req 
 				Type:          audit.EventAIAssistBriefCreated,
 				AgentID:       req.AgentID,
 				Payload: map[string]any{
-					"provider":   briefResult.Provider,
-					"model":      briefResult.Model,
-					"latency_ms": briefResult.LatencyMs,
-					"brief_len":  len(briefResult.Brief),
+					"provider":             briefResult.Provider,
+					"model":                briefResult.Model,
+					"latency_ms":           briefResult.LatencyMs,
+					"brief_len":            len(briefResult.Brief),
+					"ai_global_enabled":    s.IsAIAssistEnabled(),
+					"ai_effective_enabled": aiEffective,
 				},
 			})
+		} else if briefResult.Error != "" {
+			// AI attempted but failed - store metadata with error reason
+			meta := &domain.AIBriefMeta{
+				Provider:       s.aiAssistConfig.Provider,
+				Model:          s.aiAssistConfig.Model,
+				LatencyMs:      briefResult.LatencyMs,
+				DisabledReason: "AI_ERROR",
+			}
+			_ = s.orchestrator.SetAIBriefWithMeta(correlationID, "", meta)
 		}
+	} else if !aiEffective {
+		// AI assist is disabled (either globally or via per-request override)
+		meta := &domain.AIBriefMeta{
+			Provider:       s.aiAssistConfig.Provider,
+			Model:          s.aiAssistConfig.Model,
+			LatencyMs:      0,
+			DisabledReason: "AI_DISABLED",
+		}
+		_ = s.orchestrator.SetAIBriefWithMeta(correlationID, "", meta)
 	}
 
 	return response

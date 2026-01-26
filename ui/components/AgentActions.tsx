@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { agentRequest, getTrueLayerAuthUrl, truelayerStatus } from "@/lib/api";
+import { agentRequest, getTrueLayerAuthUrl, truelayerStatus, getAIMode, type AIOverride } from "@/lib/api";
 import { getCustomerRef, setCustomerRef, setLastCorrelationId } from "@/lib/storage";
 import type { AgentRequest, AgentResponse } from "@/lib/types";
 import {
@@ -25,6 +25,7 @@ import {
   Check,
   Database,
   Link2Off,
+  Cpu,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -39,6 +40,8 @@ export function AgentActions({ onResponse }: AgentActionsProps) {
   const [lastResponse, setLastResponse] = useState<AgentResponse | null>(null);
   const [copied, setCopied] = useState(false);
   const [showRawResponse, setShowRawResponse] = useState(false);
+  const [aiOverride, setAiOverride] = useState<AIOverride>("inherit");
+  const [lastAiEffective, setLastAiEffective] = useState<boolean | null>(null);
 
   // Check TrueLayer status
   const statusQuery = useQuery({
@@ -46,6 +49,15 @@ export function AgentActions({ onResponse }: AgentActionsProps) {
     queryFn: () => truelayerStatus(customerRef),
     refetchInterval: 15000,
   });
+
+  // Get global AI mode status
+  const aiModeQuery = useQuery({
+    queryKey: ["ai-mode"],
+    queryFn: getAIMode,
+    refetchInterval: 10000,
+  });
+
+  const globalAiEnabled = aiModeQuery.data?.enabled ?? false;
 
   const useTrueLayer = statusQuery.data?.use_truelayer ?? false;
   const isConnected = statusQuery.data?.status === "CONNECTED";
@@ -58,10 +70,13 @@ export function AgentActions({ onResponse }: AgentActionsProps) {
   };
 
   const mutation = useMutation({
-    mutationFn: (request: AgentRequest) => agentRequest(request),
+    mutationFn: (request: AgentRequest) => agentRequest(request, aiOverride),
     onSuccess: (response) => {
       setLastResponse(response);
       setLastCorrelationId(response.correlation_id);
+      // Compute effective AI for display
+      const effective = aiOverride === "on" ? true : aiOverride === "off" ? false : globalAiEnabled;
+      setLastAiEffective(effective);
       onResponse(response);
     },
   });
@@ -79,6 +94,9 @@ export function AgentActions({ onResponse }: AgentActionsProps) {
       },
     });
   };
+
+  // Compute what AI effective will be for the next action
+  const nextAiEffective = aiOverride === "on" ? true : aiOverride === "off" ? false : globalAiEnabled;
 
   const copyCorrelationId = async () => {
     if (lastResponse?.correlation_id) {
@@ -200,21 +218,47 @@ export function AgentActions({ onResponse }: AgentActionsProps) {
 
       {/* Agent Actions */}
       <div className="card">
-        <div className="p-4 border-b border-border flex items-center justify-between">
-          <div>
-            <h3 className="text-sm font-medium text-foreground">Agent Actions</h3>
-            <p className="text-xs text-muted mt-0.5">
-              Simulate requests with different risk levels
-            </p>
+        <div className="p-4 border-b border-border">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-medium text-foreground">Agent Actions</h3>
+              <p className="text-xs text-muted mt-0.5">
+                Simulate requests with different risk levels
+              </p>
+            </div>
+            {!statusQuery.isLoading && (
+              <div className="flex items-center gap-1.5 text-xs">
+                <Database className="h-3.5 w-3.5 text-muted" />
+                <span className={useTrueLayer ? "text-teal" : "text-muted"}>
+                  {bankModeLabel}
+                </span>
+              </div>
+            )}
           </div>
-          {!statusQuery.isLoading && (
-            <div className="flex items-center gap-1.5 text-xs">
-              <Database className="h-3.5 w-3.5 text-muted" />
-              <span className={useTrueLayer ? "text-teal" : "text-muted"}>
-                {bankModeLabel}
+
+          {/* AI Override Selector */}
+          <div className="mt-3 pt-3 border-t border-border flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Cpu className="h-3.5 w-3.5 text-muted" />
+              <span className="text-xs text-muted">AI for next action:</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <select
+                value={aiOverride}
+                onChange={(e) => setAiOverride(e.target.value as AIOverride)}
+                className="text-xs bg-surface-alt border border-border rounded-lg px-2 py-1 text-foreground focus:outline-none focus:ring-1 focus:ring-teal/50"
+              >
+                <option value="inherit">
+                  Inherit ({globalAiEnabled ? "ON" : "OFF"})
+                </option>
+                <option value="on">Force ON</option>
+                <option value="off">Force OFF</option>
+              </select>
+              <span className={`text-xs font-medium ${nextAiEffective ? "text-teal" : "text-muted"}`}>
+                → {nextAiEffective ? "ON" : "OFF"}
               </span>
             </div>
-          )}
+          </div>
         </div>
         <div className="p-4">
           <div className="grid grid-cols-3 gap-3">
@@ -329,6 +373,13 @@ export function AgentActions({ onResponse }: AgentActionsProps) {
                     {ob}
                   </span>
                 ))}
+                {/* AI Effective indicator for HIGH risk */}
+                {lastResponse.decision.risk === "HIGH" && lastAiEffective !== null && (
+                  <span className={`badge text-xs flex items-center gap-1 ${lastAiEffective ? "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20" : "bg-surface-alt text-muted border-border"}`}>
+                    <Cpu className="h-3 w-3" />
+                    AI: {lastAiEffective ? "ON" : "OFF"}
+                  </span>
+                )}
               </div>
             )}
 

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"sync/atomic"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -36,6 +37,10 @@ type Server struct {
 	useTrueLayer    bool   // Use TrueLayer adapter vs mock
 	bankEnvironment string // Bank environment (sandbox, live)
 	frontendURL     string // Frontend URL for redirects after OAuth
+
+	// AI Assist runtime toggle (ADVISORY ONLY - never affects policy decisions)
+	aiAssistEnabled atomic.Bool   // Runtime toggle for AI assist
+	aiAssistConfig  aiassist.Config // Configuration snapshot for AI provider info
 }
 
 // ServerConfig contains configuration for the server.
@@ -50,6 +55,7 @@ type ServerConfig struct {
 	TrueLayerAPIURL       string
 	UseTrueLayer          bool   // Use TrueLayer adapter instead of mock
 	FrontendURL           string // Frontend URL for redirects after OAuth
+	AIAssistEnabled       bool   // Initial AI assist enabled state
 }
 
 // NewServer creates a new API server with all dependencies.
@@ -95,9 +101,12 @@ func NewServer(cfg ServerConfig, logger *slog.Logger) *Server {
 	}
 
 	// Initialize AI assist brief generator (ADVISORY ONLY - does not affect PDP)
-	briefGenerator := aiassist.NewGeneratorFromEnv(logger)
+	// Load config from environment for provider/model info
+	aiConfig := aiassist.LoadConfigFromEnv()
+	briefGenerator := aiassist.NewGenerator(aiConfig, logger)
 
-	return &Server{
+	// Create server with AI assist runtime toggle
+	s := &Server{
 		policyEngine:    policyEngine,
 		veilTransformer: veilTransformer,
 		orchestrator:    orchestrator,
@@ -112,7 +121,24 @@ func NewServer(cfg ServerConfig, logger *slog.Logger) *Server {
 		useTrueLayer:    cfg.UseTrueLayer,
 		bankEnvironment: cfg.TrueLayerEnvironment,
 		frontendURL:     cfg.FrontendURL,
+		aiAssistConfig:  aiConfig,
 	}
+
+	// Initialize runtime toggle from config (can be overridden at runtime)
+	// Use explicit config if provided, otherwise use environment config
+	initialEnabled := cfg.AIAssistEnabled || aiConfig.Enabled
+	s.aiAssistEnabled.Store(initialEnabled)
+
+	if initialEnabled {
+		logger.Info("AI assist initially ENABLED",
+			"provider", aiConfig.Provider,
+			"model", aiConfig.Model,
+		)
+	} else {
+		logger.Info("AI assist initially DISABLED (can be enabled at runtime via /v1/admin/ai/mode)")
+	}
+
+	return s
 }
 
 // BankProviderInfo returns information about the active bank provider.
@@ -121,6 +147,47 @@ func (s *Server) BankProviderInfo() (provider string, environment string) {
 		return "truelayer", s.bankEnvironment
 	}
 	return "mock", "simulated"
+}
+
+// IsAIAssistEnabled returns true if AI assist is currently enabled at runtime.
+// CRITICAL: This is the authoritative check for AI assist - use this, not briefGenerator.IsEnabled()
+func (s *Server) IsAIAssistEnabled() bool {
+	return s.aiAssistEnabled.Load()
+}
+
+// SetAIAssistEnabled enables or disables AI assist at runtime.
+// Returns the previous state. CRITICAL: This does NOT affect policy decisions.
+func (s *Server) SetAIAssistEnabled(enabled bool) bool {
+	return s.aiAssistEnabled.Swap(enabled)
+}
+
+// AIAssistInfo returns information about the AI assist configuration.
+func (s *Server) AIAssistInfo() (provider, model, modeLabel string) {
+	if !s.IsAIAssistEnabled() {
+		return "", "", "Disabled"
+	}
+	provider = s.aiAssistConfig.Provider
+	model = s.aiAssistConfig.Model
+	if provider == "" {
+		provider = "noop"
+	}
+	if model == "" {
+		model = "none"
+	}
+	// Create human-readable label
+	switch provider {
+	case "ollama":
+		modeLabel = "Sovereign LLM (" + model + ")"
+	case "openai":
+		modeLabel = "OpenAI (" + model + ")"
+	case "azure_openai":
+		modeLabel = "Azure OpenAI (" + model + ")"
+	case "anthropic":
+		modeLabel = "Anthropic (" + model + ")"
+	default:
+		modeLabel = provider + " (" + model + ")"
+	}
+	return provider, model, modeLabel
 }
 
 // NewRouter creates the HTTP router with all routes.
@@ -133,7 +200,7 @@ func (s *Server) NewRouter() *chi.Mux {
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   []string{"*"}, // Allow all origins for development
 		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
-		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-API-Key", "X-Operator-Token"},
+		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-API-Key", "X-Operator-Token", "X-ATLAS-AI"},
 		ExposedHeaders:   []string{"Link"},
 		AllowCredentials: false, // Must be false when using wildcard origin
 		MaxAge:           300,
@@ -181,6 +248,12 @@ func (s *Server) NewRouter() *chi.Mux {
 			r.Get("/auth/callback", s.handleTrueLayerCallback)
 			r.Get("/status", s.handleTrueLayerStatus)
 		})
+
+		// Admin endpoints (demo only - no auth for simplicity)
+		r.Route("/admin", func(r chi.Router) {
+			r.Get("/ai/mode", s.handleGetAIMode)
+			r.Post("/ai/mode", s.handleSetAIMode)
+		})
 	})
 
 	return r
@@ -215,7 +288,9 @@ func (s *Server) NewOpenAPIRouter() *chi.Mux {
 	r.Route("/v1/agent", func(r chi.Router) {
 		r.Use(s.agentAuthMiddleware)
 		r.Post("/request", func(w http.ResponseWriter, req *http.Request) {
-			adapter.SubmitAgentRequest(w, req)
+			// Note: The handler parses X-ATLAS-AI header directly via parseAIOverride()
+			// so we pass empty params here (generated code would parse header into params)
+			adapter.SubmitAgentRequest(w, req, gen.SubmitAgentRequestParams{})
 		})
 	})
 

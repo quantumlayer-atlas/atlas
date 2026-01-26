@@ -48,7 +48,11 @@ func (a *OpenAPIAdapter) GetReady(w http.ResponseWriter, r *http.Request) {
 // =============================================================================
 
 // SubmitAgentRequest implements gen.ServerInterface.
-func (a *OpenAPIAdapter) SubmitAgentRequest(w http.ResponseWriter, r *http.Request) {
+// The params contain the optional X-ATLAS-AI header override.
+// The handler reads the header directly, so we just forward the request.
+func (a *OpenAPIAdapter) SubmitAgentRequest(w http.ResponseWriter, r *http.Request, params gen.SubmitAgentRequestParams) {
+	// Note: The handler reads X-ATLAS-AI header directly via parseAIOverride()
+	// The params are parsed by oapi-codegen but we use our own parsing for flexibility.
 	a.server.handleAgentRequest(w, r)
 }
 
@@ -111,4 +115,18 @@ func (a *OpenAPIAdapter) HandleTrueLayerCallback(w http.ResponseWriter, r *http.
 func (a *OpenAPIAdapter) GetTrueLayerStatus(w http.ResponseWriter, r *http.Request, params gen.GetTrueLayerStatusParams) {
 	// The existing handler reads customer_ref from query string.
 	a.server.handleTrueLayerStatus(w, r)
+}
+
+// =============================================================================
+// Admin Endpoints
+// =============================================================================
+
+// GetAIMode implements gen.ServerInterface.
+func (a *OpenAPIAdapter) GetAIMode(w http.ResponseWriter, r *http.Request) {
+	a.server.handleGetAIMode(w, r)
+}
+
+// SetAIMode implements gen.ServerInterface.
+func (a *OpenAPIAdapter) SetAIMode(w http.ResponseWriter, r *http.Request) {
+	a.server.handleSetAIMode(w, r)
 }

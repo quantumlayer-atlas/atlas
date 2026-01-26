@@ -102,6 +102,7 @@ export interface AIBriefMeta {
   provider: AIProvider;
   model: string;
   latency_ms: number;
+  disabled_reason?: "AI_DISABLED" | "AI_ERROR";
 }
 
 export interface RecordedHumanDecision {
@@ -192,6 +193,18 @@ export interface TrueLayerStatusResponse {
 
 export interface ErrorResponse {
   error: ErrorInfo;
+}
+
+// AI Assist admin types
+export interface AIModeRequest {
+  enabled: boolean;
+}
+
+export interface AIModeResponse {
+  enabled: boolean;
+  provider: string;
+  model: string;
+  mode_label: string;
 }
 
 // UI-specific types

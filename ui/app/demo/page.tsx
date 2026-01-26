@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { StatusCards } from "@/components/StatusCards";
 import { DemoChecklist } from "@/components/DemoChecklist";
@@ -13,6 +13,7 @@ import type { AgentResponse } from "@/lib/types";
 export default function DemoDashboardPage() {
   const [lastResponse, setLastResponse] = useState<AgentResponse | null>(null);
   const [aiProvider, setAiProvider] = useState<string | undefined>(undefined);
+  const [aiEnabled, setAiEnabled] = useState<boolean>(false);
 
   const { data: approvalsData } = useQuery({
     queryKey: ["pending-approvals"],
@@ -30,6 +31,14 @@ export default function DemoDashboardPage() {
   const handleResponse = (response: AgentResponse) => {
     setLastResponse(response);
   };
+
+  const handleAIModeChange = useCallback((enabled: boolean, provider?: string) => {
+    setAiEnabled(enabled);
+    if (provider) {
+      setAiProvider(enabled ? provider : undefined);
+      localStorage.setItem("atlas_ai_provider", enabled ? provider : "");
+    }
+  }, []);
 
   const pendingCount = approvalsData?.total || 0;
 
@@ -62,7 +71,7 @@ export default function DemoDashboardPage() {
       </div>
 
       {/* Status Cards */}
-      <StatusCards aiProvider={aiProvider} />
+      <StatusCards aiProvider={aiProvider} onAIModeChange={handleAIModeChange} />
 
       {/* Main Content Grid */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
