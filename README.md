@@ -441,13 +441,91 @@ curl http://localhost:8080/v1/human/requests/{correlation_id}
 }
 ```
 
+#### Runtime Toggle (Demo Feature)
+
+AI Assist can be toggled ON/OFF at runtime without restarting the server. This is useful for demos to show behavior with and without AI assistance.
+
+**Via Makefile:**
+```bash
+# Enable AI Assist
+make ai-on
+
+# Disable AI Assist
+make ai-off
+
+# Check current status
+make ai-status
+```
+
+**Via API:**
+```bash
+# Get current status
+curl http://localhost:8080/v1/admin/ai/mode
+
+# Enable
+curl -X POST http://localhost:8080/v1/admin/ai/mode \
+  -H "Content-Type: application/json" \
+  -d '{"enabled": true}'
+
+# Disable
+curl -X POST http://localhost:8080/v1/admin/ai/mode \
+  -H "Content-Type: application/json" \
+  -d '{"enabled": false}'
+```
+
+**Via UI:**
+- The dashboard shows an "AI Assist" toggle in the status cards
+- Toggle ON/OFF instantly with visual feedback
+- Badge shows "On-Prem" (sovereign) or "Cloud" (commercial) based on provider
+
+When AI Assist is OFF:
+- Pending approval requests show "AI brief not generated — AI Assist is OFF"
+- The `ai_brief_meta.disabled_reason` field is set to `"AI_DISABLED"`
+- Policy decisions are unaffected (AI is always ADVISORY ONLY)
+
+#### Per-Request AI Override
+
+Individual requests can override the global AI Assist setting using the `X-ATLAS-AI` header. This is useful for testing or when specific requests need different behavior.
+
+**Header values:**
+- `on` or `true` or `1`: Force enable AI for this request
+- `off` or `false` or `0`: Force disable AI for this request
+- Absent: Inherit global setting
+
+**Example:**
+```bash
+# Force AI ON for this request (even if globally OFF)
+curl -X POST http://localhost:8080/v1/agent/request \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: demo_key_12345" \
+  -H "X-ATLAS-AI: on" \
+  -d '{
+    "agent_id": "Siri_iOS",
+    "customer_ref": "cust_demo_001",
+    "input": {"type": "PAYMENT_INIT", "params": {"amount_gbp": 50.00}}
+  }'
+
+# Force AI OFF for this request (even if globally ON)
+curl -X POST http://localhost:8080/v1/agent/request \
+  -H "X-ATLAS-AI: off" \
+  ...
+```
+
+**Via UI:**
+- The dashboard shows an "AI for next action" dropdown
+- Options: Inherit (global setting) | Force ON | Force OFF
+- The response shows "AI: ON" or "AI: OFF" for HIGH risk actions
+
+**CRITICAL:** Per-request override affects ONLY AI brief generation. It NEVER affects policy decisions — policy decisions are always deterministic.
+
 #### Key Points
 
 - **ADVISORY ONLY** - AI briefs never affect policy decisions; humans decide
 - **Fail-open** - If AI is disabled or fails, approval flow continues normally
+- **Runtime toggle** - Enable/disable at runtime via API or UI
 - **Privacy-safe** - Only hashed/redacted context sent to AI (no raw PII)
 - **Strict timeout** - Default 4 seconds, max 5 seconds; never blocks workflow
-- **Audit trail** - All AI brief generation is logged (without prompt/response content)
+- **Audit trail** - All AI brief generation and mode changes are logged
 
 ---
 
@@ -500,7 +578,18 @@ cp .env.local.example .env.local
 3. **Use sandbox credentials** - username: `john`, password: `doe`
 4. **Run Agent Actions** - On Dashboard, click Balance/Transactions/Payment
 5. **Review Approvals** - Payment creates pending approval at `/approvals`
-6. **View Audit Trail** - Check event timeline at `/audit`
+6. **Toggle AI Assist** - Use the toggle switch in dashboard status cards
+7. **View Audit Trail** - Check event timeline at `/audit`
+
+**AI Assist Demo Steps:**
+1. Ensure `AIASSIST_ENABLED=true` in your `.env` (with a configured provider)
+2. Start backend with `make run` and UI with `make ui`
+3. Toggle AI Assist ON in the dashboard
+4. Initiate a payment (HIGH risk action)
+5. Navigate to `/demo/approvals` and view the AI-generated brief
+6. Toggle AI Assist OFF and initiate another payment
+7. View the approval - notice "AI brief not generated" message
+8. Check audit trail - see `AI_MODE_CHANGED` events
 
 ### Running Both with Make
 
